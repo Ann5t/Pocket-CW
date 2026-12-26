@@ -77,8 +77,11 @@ public final class CalculatorActivity extends Activity {
                     | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             getWindow().getInsetsController().setSystemBarsAppearance(night ? 0 : mask, mask);
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(night ? 0 :
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            // Android 10 can drop changes made during the first onSizeChanged
+            // traversal. Apply the latest theme after the window is attached.
+            View decor = getWindow().getDecorView();
+            decor.post(() -> decor.setSystemUiVisibility(dark ? 0 :
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
         }
         if (Build.VERSION.SDK_INT < 35) {
             getWindow().setStatusBarColor(color);

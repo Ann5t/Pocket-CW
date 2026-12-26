@@ -47,7 +47,7 @@ rustup target add aarch64-linux-android x86_64-linux-android
 python -X utf8 tools/check-packages.py --only apk
 ```
 
-脚本用 NDK 编译双架构动态库，调用 aapt2、d8、zipalign 和 apksigner，检查签名和清单，生成 `dist/Pocket-CW-0.2.0-preview.1.apk`。最低 API 26，目标 API 35，版本码 20001。
+脚本用 NDK 编译双架构动态库，调用 aapt2、d8、zipalign 和 apksigner，检查签名和清单，生成 `dist/Pocket-CW-0.2.0-preview.2.apk`。最低 API 26，目标 API 35，版本码 20002。
 
 首次构建会在当前 Windows 账号的 `%LOCALAPPDATA%\Pocket-CW\signing` 创建专用预览签名，口令由 DPAPI 保护。请自行妥善保管签名资料。不同签名不能直接覆盖安装。仓库不含私钥。公开预览版证书的 SHA-256 指纹为
 
@@ -61,12 +61,12 @@ be995b88194eaa2dfaeb50c08f2f4fe7773f6f9434260c803e2a7877b2c3f0f4
 
 ```powershell
 $serial = 'emulator-5554'
-adb -s $serial install dist/Pocket-CW-0.2.0-preview.1.apk
+adb -s $serial install dist/Pocket-CW-0.2.0-preview.2.apk
 adb -s $serial shell am start -W -n io.github.ann5t.pocketcw/.CalculatorActivity
 python -X utf8 tools/android-smoke.py --serial $serial
 ```
 
-输出在 `artifacts/phone`。测试从系统无障碍树读取按键位置和结果。覆盖安装可先输入未完成的 `234+`，退回桌面，用 `adb -s $serial install -r dist/Pocket-CW-0.2.0-preview.1.apk` 安装同签名包，重开后输入 `56 EXE`，核对 290。
+输出在 `artifacts/phone`。测试从系统无障碍树读取按键位置和结果，切换横竖屏后会恢复原先的旋转设置。请同时查看输出的白款和黑款截图，确认系统时间与电量图标清晰可见。从同签名的上个版本覆盖安装时，先输入未完成的 `234+`，退回桌面，用 `adb -s $serial install -r dist/Pocket-CW-0.2.0-preview.2.apk` 安装同签名包，重开后输入 `56 EXE`，核对 290。
 
 ## HarmonyOS
 
@@ -78,7 +78,7 @@ rustup target add aarch64-unknown-linux-ohos x86_64-unknown-linux-ohos
 python -X utf8 tools/check-packages.py --only hap
 ```
 
-脚本分别构建两种架构的 Rust 静态库，链接 C 适配器，准备图标和许可，调用 hvigor 编译 ArkTS。应用版本由 `AppScope/app.json5` 的 `versionName` 指定，与 `Cargo.toml` 同步。`entry/oh-package.json5` 的 `1.0.0` 仅用于本地模块依赖。输出 `dist/Pocket-CW-0.2.0-preview.1-unsigned.hap`，**该文件未签名，不能直接装到手机**。
+脚本分别构建两种架构的 Rust 静态库，链接 C 适配器，准备图标和许可，调用 hvigor 编译 ArkTS。应用版本由 `AppScope/app.json5` 的 `versionName` 指定，与 `Cargo.toml` 同步。`entry/oh-package.json5` 的 `1.0.0` 仅用于本地模块依赖。输出 `dist/Pocket-CW-0.2.0-preview.2-unsigned.hap`，**该文件未签名，不能直接装到手机**。
 
 要调试手机，在脚本准备好资源后，用 DevEco Studio 打开 `platforms/harmony`。在项目的 Signing Configs 中配置与本项目包名及测试设备匹配的开发签名，再选择已授权设备运行。签名配置、证书和描述文件只保留在本地。不要将账户路径或签名材料提交进仓库。
 
@@ -109,11 +109,11 @@ python -X utf8 tools/offline.py
 python -X utf8 tools/check-packages.py --only html
 ```
 
-输出 `dist/Pocket-CW-0.2.0-preview.1.html`。自动化检查可选，用 Node 24、playwright-core 和本机 Microsoft Edge 运行。可通过 `BROWSER_PATH` 指定另一份 Chromium 可执行文件。
+输出 `dist/Pocket-CW-0.2.0-preview.2.html`。自动化检查可选，用 Node 24、playwright-core 和本机 Microsoft Edge 运行。可通过 `BROWSER_PATH` 指定另一份 Chromium 可执行文件。
 
 ```powershell
 npm install --no-save --no-package-lock playwright-core@1.66.1
-node tools/offline-smoke.mjs dist/Pocket-CW-0.2.0-preview.1.html
+node tools/offline-smoke.mjs dist/Pocket-CW-0.2.0-preview.2.html
 ```
 
 ## 打包检查与第三方资源

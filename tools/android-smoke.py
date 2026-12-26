@@ -90,6 +90,24 @@ def capture(name):
     (opts.output / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+def orientation(name, value=None):
+    # Older releases have set-user-rotation but no wm user-rotation query.
+    if value is None:
+        return adb("shell", "settings", "get", "system", name).decode().strip()
+    action = ["delete", "system", name] if value == "null" else ["put", "system", name, value]
+    adb("shell", "settings", *action)
+
+
+def wait_layout(landscape):
+    for _ in range(5):
+        current = positions()
+        # The LCD sits to the left of the number pad in landscape.
+        if (current["@11"][0] < current["7"][0]) == landscape:
+            return current
+        time.sleep(0.4)
+    raise AssertionError("Calculator failed to switch layout")
+
+
 def restart():
     adb("shell", "am", "force-stop", APP)
     adb("shell", "am", "start", "-W", "-n", APP + "/.CalculatorActivity")
@@ -139,20 +157,23 @@ tap("☷")
 adb("shell", "input", "keyevent", "4")
 tap("", "计算")
 tap("AC 2 + 3 EXE", " 5")
-rotation = adb("shell", "wm", "user-rotation").decode().split()
+auto_rotate = orientation("accelerometer_rotation")
+rotation = orientation("user_rotation")
 try:
-    adb("shell", "wm", "user-rotation", "lock", "1")
+    orientation("accelerometer_rotation", "0")
+    orientation("user_rotation", "1")
     time.sleep(0.8)
-    loc = positions()
+    loc = wait_layout(True)
     tap("AC ▤₋ 1 ▼ ▤₋ 2 ▼ 3 EXE", "3/2", "landscape")
     adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
     adb("shell", "input", "text", "123+456")
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     tap("", "123+456 579", "hardware")
 finally:
-    adb("shell", "wm", "user-rotation", *rotation)
+    orientation("user_rotation", rotation)
+    orientation("accelerometer_rotation", auto_rotate)
     time.sleep(0.8)
-loc = positions()
+loc = wait_layout(False)
 tap("", "123+456 579")
 print(
     f"Passed {count} taps, {checks} checks, 12 modes, cold restart, rotation and hardware keys",

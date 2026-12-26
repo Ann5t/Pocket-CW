@@ -1,12 +1,13 @@
 // Optional Playwright driver. Runs the downloadable file via file:// with
 // networking disabled. Only the public button geometry and readout are used.
 import { chromium } from 'playwright-core'
-import { mkdirSync, readdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-const source = process.argv[2] || 'dist/' + readdirSync('dist').find(f => f.endsWith('.html'))
+const version = readFileSync(new URL('../Cargo.toml',import.meta.url),'utf8').match(/^version = "([^"]+)"/m)[1]
+const source = process.argv[2] || 'dist/Pocket-CW-' + version + '.html'
 const browser = await chromium.launch(process.env.BROWSER_PATH ?
   {executablePath: process.env.BROWSER_PATH} : {channel:process.env.CHANNEL || 'msedge'})
 const out = process.env.SHOTS || 'artifacts/offline'
@@ -88,6 +89,40 @@ try {
   await page.reload()
   await positions()
   await run('','579')
+  // A file preview can start with a zero-sized viewport. The first useful
+  // resize must carry both the WebAssembly module and the saved calculation.
+  await page.setViewportSize({width:320,height:480})
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.documentElement) return
+      observer.disconnect()
+      document.documentElement.style.display = 'none'
+    })
+    observer.observe(document,{childList:true})
+  })
+  const reveal = async () => {
+    await page.reload()
+    assert.equal(await page.locator('canvas').evaluate(el=>el.clientWidth),0)
+    await page.evaluate(()=>{document.documentElement.style.display = ''})
+    keys = await positions()
+  }
+  await reveal()
+  await run('','579')
+  await run('AC 2 + 3 EXE','5')
+  await page.addInitScript(() => {
+    Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage unavailable')}})
+  })
+  await reveal()
+  assert(await page.locator('#hint').isVisible())
+  assert(await page.evaluate(() => {
+    const hint = document.getElementById('hint').getBoundingClientRect()
+    return [...document.querySelectorAll('button')].every(el=>el.getBoundingClientRect().bottom<=hint.top+0.1)
+  }))
+  await run('AC 1 0 + 2 EXE','12')
+  await capture('without-storage')
+  await page.addInitScript(() => {Object.defineProperty(window,'Worker',{value:undefined})})
+  await reveal()
+  await run('AC 6 × 7 EXE','42')
   assert.deepEqual(errors, [])
   console.log(browser.version(), total,'taps,',checks,'checks,',hardware.length,'sizes, no network or errors')
 } finally {
