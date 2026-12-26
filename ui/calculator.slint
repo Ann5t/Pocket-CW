@@ -1,0 +1,303 @@
+import "../assets/fonts/PocketSans.ttf";
+
+export struct Bounds { x: float, y: float, w: float, h: float }
+export struct Shell {
+    header: Bounds,
+    display: Bounds,
+    cross: Bounds,
+    rocker-size: float,
+    scale: float,
+    trim: float,
+}
+export struct KeyCap {
+    key: string,
+    face: string,
+    legend: string,
+    area: Bounds,
+    diameter: float,
+    label-size: float,
+    font: float,
+    icon: string,
+    navigation: bool,
+    raised: bool,
+}
+export struct Part {
+    box: Bounds,
+    text: string,
+    font: float,
+    bold: bool,
+    align: int,
+    filled: bool,
+    inverted: bool,
+    action: string,
+    path: string,
+    line: float,
+    radius: float,
+}
+
+component Key inherits Rectangle {
+    in property <KeyCap> spec;
+    in property <bool> dark;
+    in property <bool> selected;
+    in property <bool> flash;
+    in property <length> unit;
+    callback hit(string);
+    private property <bool> lowered: pad.pressed || flash || selected;
+    private property <bool> shift-key: spec.key == "⇧";
+    private property <bool> execute: spec.key == "EXE";
+    private property <color> ink: shift-key ? #4b3412 : execute ? #ffffff : dark ? #f4f3ee : #212726;
+    private property <color> cap-top: shift-key ? #ffe9ae : execute ? (dark ? #428c7c : #327769) : dark ? (spec.raised ? #52565a : #45494c) : #fffefa;
+    private property <color> cap-bottom: shift-key ? #dbb56c : execute ? #175447 : dark ? #2e3235 : (spec.raised ? #edece6 : #e0e1dc);
+    private property <color> legend-ink: spec.navigation && !shift-key ? (dark ? #eeeae3 : #353b38) : (dark ? #f5ce88 : #7a500c);
+    private property <length> diameter: spec.diameter * 1px;
+    private property <length> offset: spec.label-size * 1px;
+    private property <length> base-y: (root.height - root.diameter + root.offset) / 2;
+    x: spec.area.x * 1px;
+    y: spec.area.y * 1px;
+    width: spec.area.w * 1px;
+    height: spec.area.h * 1px;
+    if spec.legend != "": Text {
+        text: root.spec.legend;
+        y: max(-1px, root.base-y - root.offset * 1.29);
+        height: root.offset * 1.19;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        color: root.legend-ink;
+        font-size: root.offset * 0.91;
+    }
+    // The entire grid cell, including its secondary legend, is a touch target.
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.base-y + root.unit * 1.8;
+        width: root.diameter + root.unit * 0.4;
+        height: root.diameter;
+        border-radius: self.height / 2;
+        background: root.dark ? #111416 : #b5b6b0;
+    }
+    cap := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.base-y + (root.lowered ? root.unit * 1.6 : 0px);
+        width: root.diameter;
+        height: root.diameter;
+        border-radius: self.height / 2;
+        border-width: max(1px, root.unit * 0.85);
+        border-color: root.execute ? #184f44 : root.shift-key ? #b79454 : root.dark ? #191b1e : #c1c2bb;
+        background: root.lowered ? @linear-gradient(170deg, root.cap-bottom.darker(12%), root.cap-top.darker(9%)) : @linear-gradient(155deg, root.cap-top 13%, root.cap-bottom 95%);
+        if root.spec.icon == "": Text {
+            text: root.spec.face;
+            color: root.ink;
+            font-size: root.spec.font * 1px;
+            font-weight: root.spec.key == "OK" || root.execute || root.spec.key == "AC" ? 700 : 400;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if root.spec.icon != "": Path {
+            width: parent.width * 0.55;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: root.spec.icon;
+            stroke: root.ink;
+            stroke-width: root.spec.key == "•••" ? self.width / 7 : self.width / 11.5;
+            stroke-line-cap: round;
+        }
+    }
+    pad := TouchArea { clicked => { root.hit(root.spec.key); } }
+}
+
+export component CalculatorWindow inherits Window {
+    default-font-family: "Pocket Sans";
+    title: "随身科学计算器";
+    in property <Shell> shell;
+    in property <[KeyCap]> keys;
+    in property <[Part]> parts;
+    in property <bool> dark;
+    in property <bool> shift;
+    in property <color> glass;
+    in property <color> lcd-ink;
+    in property <string> flash-key;
+    callback key(string);
+    private property <length> u: shell.scale * 1px;
+    private property <color> ink: dark ? #f1efe9 : #1d2622;
+    private property <color> gold: dark ? #edc781 : #805413;
+    private property <color> trim: dark ? #141719 : #bcbeb8;
+    background: dark ? #272a2d : #eaeae5;
+    Rectangle {
+        background: root.dark ? @linear-gradient(116deg, #333639 0%, #292c2f 44%, #24272b 100%) : @linear-gradient(116deg, #f3f2ec 0%, #ecece7 48%, #e4e5e1 100%);
+    }
+    header := Rectangle {
+        x: root.shell.header.x * 1px;
+        y: root.shell.header.y * 1px;
+        width: root.shell.header.w * 1px;
+        height: root.shell.header.h * 1px;
+        property <length> em: min(self.width / 18, self.height * 0.43);
+        Path {
+            x: 0px;
+            width: header.em * 1.31;
+            height: self.width;
+            y: (parent.height - self.height) / 2;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: "M2 12H5L9 20L16 4H22M15 15H22M18.5 11.5V18.5";
+            stroke: root.gold;
+            stroke-line-cap: round;
+            stroke-width: self.width / 10;
+        }
+        Text {
+            x: header.em * 1.63;
+            width: self.preferred-width;
+            text: "POCKET";
+            color: root.ink;
+            letter-spacing: header.em * 0.06;
+            font-size: header.em * 0.94;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        Text {
+            x: header.em * 5.94;
+            width: self.preferred-width;
+            text: "CW";
+            color: root.gold;
+            font-weight: 700;
+            font-size: header.em * 0.94;
+            vertical-alignment: center;
+        }
+        cells := Rectangle {
+            width: parent.width * 0.425;
+            height: min(parent.height * 0.67, header.em * 2.1);
+            x: parent.width - self.width;
+            y: (parent.height - self.height) / 2;
+            background: @linear-gradient(158deg, #30201c, #493330 50%, #291f20);
+            border-width: max(1px, root.u * 1.1);
+            border-radius: header.em * 0.32;
+            border-color: #201613;
+            for n in 3: Rectangle {
+                x: parent.width * (n + 1) / 4;
+                y: parent.height * 0.05;
+                height: parent.height * 0.9;
+                width: max(1px, root.u * 0.8);
+                background: #90634963;
+            }
+            Path {
+                x: parent.width - header.em * 2.91;
+                y: (parent.height - self.height) / 2;
+                width: header.em * 0.91;
+                height: self.width;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.dark ? "M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M5 19L6 18M18 6L19 5M17 12A5 5 0 1 0 7 12A5 5 0 1 0 17 12" : "M21 15A9 9 0 0 1 9 3A9 9 0 1 0 21 15Z";
+                stroke: #fff1d0;
+                stroke-width: self.width / 13;
+            }
+            Text {
+                text: root.dark ? "白款" : "黑款";
+                x: parent.width - header.em * 1.8;
+                width: header.em * 1.7;
+                color: #fff1d0;
+                font-size: header.em * 0.72;
+                vertical-alignment: center;
+            }
+        }
+        TouchArea {
+            x: parent.width / 2;
+            width: parent.width / 2;
+            clicked => { root.key("skin"); }
+        }
+    }
+    frame := Rectangle {
+        x: root.shell.display.x * 1px - root.u * 7;
+        y: root.shell.display.y * 1px - root.u * 7;
+        width: root.shell.display.w * 1px + root.u * 14;
+        height: root.shell.display.h * 1px + root.u * 14 + root.shell.trim * 1px;
+        border-radius: root.u * 12;
+        background: root.dark ? #191c1e : #d7d8d2;
+        border-color: root.trim;
+        border-width: max(1px, root.u);
+        if root.shell.trim > 0: Text {
+            text: "SCIENTIFIC";
+            x: 11 * root.u;
+            y: parent.height - self.height - root.u * 1.5;
+            height: root.shell.trim * 1px + root.u * 3;
+            color: root.dark ? #c3c7c4 : #525b55;
+            font-size: root.shell.trim * 0.65px;
+            letter-spacing: root.shell.trim * 0.13px;
+        }
+        if root.shell.trim > 0: Text {
+            text: "12  MODES";
+            x: parent.width - self.width - root.u * 11;
+            width: self.preferred-width;
+            y: parent.height - self.height - root.u * 1.5;
+            height: root.shell.trim * 1px + root.u * 3;
+            color: root.dark ? #c3c7c4 : #525b55;
+            font-size: root.shell.trim * 0.65px;
+            letter-spacing: root.shell.trim * 0.11px;
+        }
+    }
+    lcd := Rectangle {
+        x: root.shell.display.x * 1px;
+        y: root.shell.display.y * 1px;
+        width: root.shell.display.w * 1px;
+        height: root.shell.display.h * 1px;
+        clip: true;
+        background: root.glass;
+        border-radius: root.u * 5;
+        border-width: max(1px, root.u * 0.8);
+        border-color: #73847488;
+        for item in root.parts: Rectangle {
+            x: item.box.x * 1px;
+            y: item.box.y * 1px;
+            width: item.box.w * 1px;
+            height: item.box.h * 1px;
+            background: item.filled ? (item.inverted ? root.glass : root.lcd-ink) : transparent;
+            border-radius: item.radius * 1px;
+            if item.text != "": Text {
+                width: parent.width;
+                height: parent.height;
+                text: item.text;
+                font-size: item.font * 1px;
+                color: item.inverted ? root.glass : root.lcd-ink;
+                font-weight: item.bold ? 700 : 400;
+                vertical-alignment: center;
+                horizontal-alignment: item.align == 0 ? left : item.align == 1 ? center : right;
+                overflow: clip;
+            }
+            if item.path != "": Path {
+                width: parent.width;
+                height: parent.height;
+                viewbox-width: 24;
+                viewbox-height: 24 * item.box.h / max(0.001, item.box.w);
+                commands: item.path;
+                stroke-width: item.line * 1px;
+                stroke-line-cap: round;
+                stroke: item.inverted ? root.glass : root.lcd-ink;
+            }
+            if item.action != "": TouchArea { clicked => { root.key(item.action); } }
+        }
+    }
+    Rectangle {
+        width: root.shell.rocker-size * 1px;
+        height: root.shell.cross.h * 1px;
+        x: (root.shell.cross.x + root.shell.cross.w / 2) * 1px - self.width / 2;
+        y: root.shell.cross.y * 1px;
+        background: root.dark ? #171b1e : #c8cac4;
+        border-radius: self.width / 2;
+    }
+    Rectangle {
+        width: root.shell.cross.w * 1px;
+        height: root.shell.rocker-size * 1px;
+        x: root.shell.cross.x * 1px;
+        y: (root.shell.cross.y + root.shell.cross.h / 2) * 1px - self.height / 2;
+        background: root.dark ? #171b1e : #c8cac4;
+        border-radius: self.height / 2;
+    }
+    for spec in root.keys: Key {
+        spec: spec;
+        unit: root.u;
+        dark: root.dark;
+        selected: root.shift && spec.key == "⇧";
+        flash: root.flash-key == spec.key;
+        hit(k) => { root.key(k); }
+    }
+}

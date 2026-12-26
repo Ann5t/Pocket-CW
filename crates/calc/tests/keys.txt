@@ -1,0 +1,184 @@
+# Keys | observable | expected. Empty line creates a fresh calculator.
+AC 6 ÷ 2 ( 1 + 2 ) EXE|out|1
+AC 1 ×10ⁿ 2 ▶ + 3 EXE|out|103
+AC 5 3 2 ×10ⁿ (−) 9 ▶ × 2 EXE|out|1.064×10⁻⁶
+AC sin 3 0 ) + √ 9 ▶ + 2 EXE|out|11/2
+AC 1 ÷ ( 0 . 1 + 0 . 2 − 0 . 3 ) EXE|out|数学错误
+AC ⇧ ÷ 𝑥 ▶ 1 ×10ⁿ 1 2 EXE|out|1
+AC ⇧ × 𝑥 ▼ 0 ▲ 1 EXE|out|0.5
+AC 1 ▤₋ 2 ▶ + 1 ▤₋ 3 EXE|out|5/6
+AC ▤₋ 1 ▼ ▤₋ 2 ▼ 3 EXE|out|3/2
+AC ⇧ ▤₋ 3 ▶ 1 ▼ 2 ▶ + ⇧ ▤₋ 5 ▶ 3 ▼ 2 EXE|out|10
+AC √ 2 EXE|out|√2
+AC √ 8 ▶ ÷ 2 EXE|out|√2
+AC √ 2 ▶ □² EXE|out|2
+AC ⇧ 7 ÷ 2 EXE|out|π/2
+AC (−) 2 □² EXE|out|-4
+AC ( (−) 2 ) □² EXE|out|4
+AC 3 ⇧ √ (−) 8 EXE|out|-2
+AC logₐ 2 ▶ 8 EXE|out|3
+AC ⇧ logₐ ⇧ (−) ) EXE|out|1
+AC 5 ⇧ + 2 EXE|out|20
+AC 5 ⇧ − 2 EXE|out|10
+AC 2 □ⁿ (−) 3 EXE|out|1/8
+AC 2 ×10ⁿ (−) 3 EXE|out|1/500
+AC sin 1 8 0 ) EXE|out|0
+AC cos 9 0 ) EXE|out|0
+AC 1 ÷ cos 9 0 ) EXE|out|数学错误
+AC tan 9 0 ) EXE|out|数学错误
+AC ⇧ sin 2 ) EXE|out|数学错误
+AC 4 sin 3 0 ) ( 3 0 + 1 0 × 3 ) EXE|out|120
+AC 1 2 . 3 . 4 EXE|out|语法错误
+AC 1 + EXE|out|语法错误
+AC 1 ÷ 0 EXE|out|数学错误
+AC 0 □ⁿ 0 EXE|out|数学错误
+AC 1 0 □ⁿ 1 0 0 EXE|out|数学错误
+AC 3 0 ⇧ 𝑥 1 5 ⇧ 𝑥 EXE|out|30°15′0″
+AC 0 . 1 + 0 . 2 EXE|out|0.3
+AC 1 . 2 + 3 EXE|out|4.2
+AC 1 ×10ⁿ (−) 9 EXE|out|1×10⁻⁹
+AC 1 ×10ⁿ (−) 1 2 EXE|out|1×10⁻¹²
+
+5 EXE|out|5
+⇧ × 𝑥 ▼ 0 ▲ 1 EXE|out|0.5
+格式 ▼ OK|out|0.5
+× 2 EXE|out|1
+1 ÷ 0 EXE|out|数学错误
+AC ⇧ 格式 EXE|out|1
+AC 4 × 3 + 2 EXE ◀ ⌫ ⌫ − 7 EXE|out|5
+▲|out|14
+AC 1 + 2 ▲ ▼|entry|1+2
+••• OK|entry|1+
+••• OK EXE|out|3
+AC ▤ OK ▼ ▼ OK 𝑥 + 1 ▼ 1 ▲ 5 EXE|out|20
+
+3 + 5 EXE 变 ▼ ▼ OK OK AC ⇧ 6 × 2 EXE|out|16
+AC ⇧ 2 EXE|out|0
+AC ⇧ (−) EXE|out|2.718281828
+AC f(x) ▼ ▼ OK 𝑥 □² + 1 EXE f(x) OK 3 ) EXE|out|10
+AC f(x) ▼ ▼ ▼ OK f(x) OK 𝑥 ) × 2 − 𝑥 EXE f(x) ▼ OK 3 ) EXE|out|17
+AC f(x) ▼ ▼ OK AC f(x) OK 𝑥 ) EXE|out|循环引用
+
+☷ OK ▼ OK ▼ OK AC ⇧ × cos 5 1 2 ⇧ 7 𝑥 ) ▼ 0 ▲ 1 EXE|out|0
+AC ⇧ × ⇧ logₐ 𝑥 ) ▼ 1 ▲ ⇧ (−) EXE|out|1
+AC 1 ÷ ( 0 . 1 + 0 . 2 − 0 . 3 ) EXE|out|数学错误
+↶ ⌫ ⌫ 2 ) EXE|out|10
+AC 5 + 8 skin|entry|5+8
+EXE|out|13
+⇧ AC 9 EXE|off|true
+ON 2 + 2 EXE|out|4
+
+⌂ ▶ OK OK 1 EXE 2 EXE 3 EXE OK OK|item0|2
+AC 4 EXE 5 EXE OK OK|item0|3
+AC ••• OK ▼ OK ▼ OK 9 EXE 7 EXE OK OK|item0|8
+AC ↶ ▼ OK 1 EXE 2 EXE 3 EXE ▶ ▲ ▲ ▲ 3 EXE 5 EXE 7 EXE OK ▼ OK OK|item0|2
+▼|item1|1
+▼|item2|1
+
+⌂ ▶ ▶ OK ▼ ▼ OK 3 6 EXE 3 5 EXE (−) 2 EXE|out|σ 必须大于 0
+AC 2 EXE OK|out|0.1760326634
+OK ↶ ▼ OK OK 2 EXE 3 EXE 4 EXE 5 EXE OK 5 EXE 0 . 5 EXE OK|cell0,1|0.5
+▼|cell1,1|0.8125
+▼|cell2,1|0.96875
+▼|cell3,1|1
+
+⌂ ▼ OK 7 EXE 8 EXE ▲ ▲ ▶ ⇧ ( ⇧ 4 1 + 7 EXE ▲|cell0,1|14
+◀ 1 EXE|cell0,1|8
+⇧ ▼ ⇧ ▶ 9 EXE|cell44,4|9
+⇧ ( ⇧ 2 4 5 EXE|out|循环引用
+AC|cell44,4|9
+
+⌂ ▼ ▶ OK ••• ▼ OK OK 𝑥 □² EXE ••• ▼ OK ▼ OK f(x) OK 𝑥 ) + 1 EXE ••• OK 1 EXE 3 1 EXE 1 EXE EXE|out|表格范围超出 30 行
+↶ ◀ 3 0 EXE EXE ⇧ ▼|cell29,1|900
+▶|cell29,2|901
+••• ▼ ▼ OK ▼ OK ••• OK 1 EXE 4 6 EXE 1 EXE EXE|out|表格范围超出 45 行
+↶ ◀ 4 5 EXE EXE ⇧ ▼|cell44,1|2025
+
+⌂ ▼ ▶ ▶ OK ▼ OK OK 1 EXE 1 ×10ⁿ 9 EXE 1 EXE EXE|out|-1×10⁻⁹
+EXE|out|-1000000000
+AC|cell0,1|1000000000
+AC 1 EXE (−) 3 EXE 2 EXE EXE|out|2
+EXE|out|1
+EXE|out|3/2
+EXE|out|-1/4
+EXE|cell0,1|-3
+↶ ▼ ▼ OK 1 EXE 0 EXE (−) 5 EXE 0 EXE 4 EXE EXE|out|2
+EXE|out|1
+EXE|out|-1
+EXE|out|-2
+EXE ↶ ↶ OK OK 1 EXE 2 EXE 3 EXE 2 EXE 4 EXE 6 EXE EXE|out|无穷多解
+AC 7 EXE EXE|out|无解
+
+⌂ ▼ ▶ ▶ OK ▼ OK OK 1 EXE 2 EXE (−) 2 EXE ••• ▼ OK EXE OK ▼ OK (−) 1 + √ 3 ) EXE (−) 1 − √ 3 ) EXE OK|out|True
+
+⌂ ▼ ▶ ▶ OK ▼ ▼ OK 𝑥 □² ⇧ ( 9 EXE 2 EXE OK|out|3
+EXE|out|0
+
+⌂ ▼ ▼ OK ▼ ▼ OK ▼ ▼ ▼ OK 1 EXE 0 EXE (−) 2 EXE 0 EXE 1 EXE EXE|out|x = -1 或 x = 1
+
+⌂ ▼ ▼ ▶ OK ( 2 + 3 ⇧ 9 ) ( 4 − ⇧ 9 ) EXE|out|11+10i
+AC 2 ⇧ 8 9 0 EXE|out|2i
+AC √ (−) 4 EXE|out|2i
+
+⌂ ▼ ▼ ▶ ▶ OK (−) 1 EXE|out|-1
+格式|out|FFFFFFFF
+格式|out|11111111111111111111111111111111
+格式|out|37777777777
+格式|out|-1
+AC 格式 1 ⇧ 3 + 1 EXE|out|20
+AC 格式 1 1 + 1 EXE|out|100
+
+⌂ ▼ ▼ ▼ OK ••• OK OK 2 EXE 1 EXE 1 EXE 1 EXE OK ▤ OK OK ⇧ □ⁿ EXE|out|[1  -1]\n[-1  2]
+AC ▤ OK ▲ OK OK ▤ OK OK ) EXE|out|1
+
+⌂ ▼ ▼ ▼ ▶ OK ••• OK OK 1 EXE 2 EXE OK ••• ▼ OK OK 3 EXE 4 EXE OK ▤ OK OK + ▤ OK ▼ OK EXE|out|[4  6]
+AC ▤ OK OK ▤ OK ▲ OK OK ▤ OK ▼ OK EXE|out|11
+
+⌂ ▼ ▼ ▼ ▶ ▶ OK OK 3 EXE 8 EXE 1 2 EXE OK|out|9/2
+
+⌂ ▼ ▼ ▼ ▶ ▶ OK ▼ OK 3 EXE 8 EXE 1 2 EXE OK|out|32
+
+⌂ ▼ OK 7 EXE ▲ ▶ ⇧ ( ⇧ 4 1 + 7 EXE ▲|cell0,1|14
+••• ▼ ▼ ▼ ▼ ▼ ▼ OK ▼ OK ◀ 1 EXE ▲ ▶|cell0,1|14
+••• ▼ ▼ ▼ ▼ ▼ OK|cell0,1|8
+••• ▼ ▼ ▼ ▼ ▼ ▼ OK ▲ OK ◀ 3 EXE ▲ ▶|cell0,1|10
+
+AC 7 × 8 − 4 × 5 EXE|out|36
+AC ( 5 □² ) □ⁿ 3 EXE|out|15625
+AC ( 1 + 1 ) □ⁿ 2 + 2 EXE|out|16
+AC √ 2 ▶ × 3 EXE|out|3√2
+AC 5 ⇧ √ 3 2 EXE|out|2
+AC 1 0 ⇧ □ⁿ EXE|out|1/10
+AC 1 . 2 3 ×10ⁿ 3 EXE|out|1230
+AC 3 ÷ 2 EXE|out|3/2
+格式 ▼ OK|out|1.5
+格式 ▼ ▼ ▼ OK|out|1 1/2
+EXE|out|3/2
+AC √ 2 ▶ + √ 3 EXE|out|√2+√3
+AC √ 2 ▶ − √ 8 EXE|out|-√2
+AC 1 ÷ 2 + √ 3 ▶ ÷ 2 EXE|out|(1+√3)/2
+AC 1 + √ 2 EXE|out|1+√2
+AC ⇧ ▤₋ 1 ▶ 1 ▼ 1 2 3 4 5 6 EXE|out|123457/123456
+AC ⇧ ▤₋ 1 ▶ 1 ▼ 1 2 3 4 5 6 7 EXE|out|1.00000081
+
+⌂ ▼ ▶ ▶ OK ▼ OK OK 1 EXE 2 EXE (−) 2 EXE EXE|out|-1+√3
+格式|out|0.7320508076
+格式|out|-1+√3
+EXE|out|-1-√3
+EXE|out|-1
+EXE|out|-3
+
+⌂ ▼ ▼ ▶ OK ( 1 + ⇧ 9 ) □ⁿ 4 ▶ + ( 1 − ⇧ 9 ) □² EXE|out|-4-2i
+AC 2 ⇧ 8 4 5 EXE|out|√2+√2i
+
+AC 1 ÷ ( √ 2 ▶ □² − 2 ) EXE|out|数学错误
+AC 1 ÷ ( 1 ÷ 3 × 3 − 1 ) EXE|out|数学错误
+AC 1 ÷ ( ⇧ sin 1 ) − 9 0 ) EXE|out|数学错误
+AC 1 ÷ ( ⇧ logₐ ⇧ (−) ) − 1 ) EXE|out|数学错误
+AC 1 ÷ ( logₐ 2 ▶ 8 ▶ − 3 ) EXE|out|数学错误
+AC 1 ÷ ( √ 2 ▶ − 2 ÷ √ 2 ▶ ) EXE|out|数学错误
+AC 1 ÷ ( 1 + 1 ×10ⁿ (−) 3 0 ▶ − 1 ) EXE|out|1×10³⁰
+AC 1 ÷ ( 1 ×10ⁿ (−) 9 9 ▶ ) EXE|out|1×10⁹⁹
+AC 1 ×10ⁿ (−) 9 9 ▶ − 2 ×10ⁿ (−) 9 9 EXE|out|-1×10⁻⁹⁹
+AC 1 ×10ⁿ (−) 9 9 ▶ ÷ 1 0 EXE|out|0
+AC 7 EXE|out|7
