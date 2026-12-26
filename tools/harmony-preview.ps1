@@ -70,16 +70,36 @@ function Send-PanelTap([int]$X, [int]$Y) {
     }
 }
 
+function Read-PreviewFrame {
+    # Allow the producer to atomically replace this file even during a read.
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $file = [IO.File]::Open("$art/display.jpg", 'Open', 'Read', $share)
+    try {
+        $bytes = [byte[]]::new($file.Length)
+        $file.ReadExactly($bytes, 0, $bytes.Length)
+        return ,$bytes
+    } finally {
+        $file.Dispose()
+    }
+}
+
 function Save-PreviewFrame([string]$Name, [string]$Keys) {
-    $before = (Get-FileHash "$art/display.jpg").Hash
+    $before = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData((Read-PreviewFrame)))
     foreach ($key in ($Keys -split ' ')) {
         if (!$positions.ContainsKey($key)) { throw "Unknown key $key" }
         $point = $positions[$key]
         Send-PanelTap $point[0] $point[1]
     }
     Start-Sleep -Milliseconds (800 * $ratio)
-    Copy-Item -LiteralPath "$art/display.jpg" -Destination "$art/$Name.jpg"
-    if ((Get-FileHash "$art/$Name.jpg").Hash -eq $before) { throw "No visible change for $Name" }
+    for ($i = 0; $i -lt 20; $i++) {
+        if ($children[-1].HasExited) { throw "Preview reader exited. See $art/frames.err" }
+        $bytes = Read-PreviewFrame
+        $after = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+        if ($after -ne $before) { break }
+        Start-Sleep -Milliseconds 100
+    }
+    [IO.File]::WriteAllBytes("$art/$Name.jpg", $bytes)
+    if ($after -eq $before) { throw "No visible change for $Name" }
     Write-Output "$Name.jpg   $Keys"
 }
 
@@ -147,13 +167,19 @@ try {
         '(' = 572,1017; ')' = 693,1017; '⌫' = 536,1134; 'AC' = 681,1134
         '×' = 536,1261; '÷' = 681,1261; '+' = 536,1388; '−' = 681,1388
         '.' = 244,1515; '×10ⁿ' = 390,1515; '格式' = 536,1515; 'EXE' = 681,1515
-        'skin' = 558,60; '@0' = 159,233; '@1' = 390,233; '@2' = 621,233
-        '@3' = 159,302; '@4' = 390,302; '@5' = 621,302; '@6' = 159,371
-        '@7' = 390,371; '@8' = 621,371; '@9' = 159,440; '@10' = 390,440
-        '@11' = 621,440
+        'skin' = 558,60; '@0' = 159,222; '@1' = 390,222; '@2' = 621,222
+        '@3' = 159,397; '@4' = 390,397; '@5' = 621,397; '@6' = 159,222
+        '@7' = 390,222; '@8' = 621,222; '@9' = 159,397; '@10' = 390,397
+        '@11' = 621,397
     }
     # A changed frame proves the page responded. Check the JPEG readouts by eye.
     if ($AllModes) {
+        foreach ($line in Get-Content "$root/tests/manual-keys.txt" -Encoding utf8) {
+            if (!$line -or $line.StartsWith('#')) { continue }
+            $keys, $expected, $case = $line.Split('|')
+            Save-PreviewFrame "manual-$case" $keys
+            Write-Output "    Expected: $expected"
+        }
         $index = 0
         foreach ($line in Get-Content "$root/tests/preview.txt" -Encoding utf8) {
             if (!$line -or $line.StartsWith('#')) { continue }

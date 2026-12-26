@@ -3,7 +3,7 @@ param(
     [string]$Sdk = $env:ANDROID_HOME,
     [string]$Ndk = $env:ANDROID_NDK_HOME,
     [string]$BuildTools = '35.0.0',
-    [int]$VersionCode = 20002,
+    [int]$VersionCode = 20003,
     [string]$SigningDirectory = (Join-Path $env:LOCALAPPDATA 'Pocket-CW\signing')
 )
 $ErrorActionPreference = 'Stop'

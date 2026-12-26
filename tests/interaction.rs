@@ -118,7 +118,13 @@ impl Device {
                     .map(|p| p.text.as_str())
                     .collect::<String>();
                 for symbol in value.chars().filter(|c| c.is_alphanumeric()) {
-                    assert!(visible.contains(symbol), "missing {symbol} in {visible}");
+                    // The screen separates intervals with a comma, the spoken output uses 或.
+                    let mark = if symbol == '或' && c.title() == "不等式" {
+                        ','
+                    } else {
+                        symbol
+                    };
+                    assert!(visible.contains(mark), "missing {mark} in {visible}");
                 }
             }
         }
@@ -143,6 +149,42 @@ fn slint_pointer_paths() {
         d.tap(fields[0]);
         d.check(fields[1], fields[2])
     }
+    d.app.restore("", 1);
+    d.app.render();
+    for line in include_str!("manual-keys.txt")
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let mut fields = line.split('|');
+        d.tap(fields.next().unwrap());
+        let want = fields.next().unwrap();
+        let got = d.app.summary();
+        assert!(
+            got == want || got.ends_with(&format!(" {want}")),
+            "{line}: {got}"
+        );
+        d.app.render();
+        if d.app.calc.ctx.prefs.english {
+            let glass = &d.app.surface.layout.shell.display;
+            for part in lcd::screen(&d.app.calc, glass, false) {
+                assert!(
+                    !part
+                        .text
+                        .chars()
+                        .any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)),
+                    "untranslated text in {line}: {}",
+                    part.text
+                );
+            }
+        }
+        d.checks += 1;
+    }
+    // Select a field and tap Execute on the LCD, without using the d-pad.
+    d.tap("⌂ ▶ ▶ OK ▼ ▼ OK 3 6 EXE 3 5 EXE 1 EXE");
+    d.target("cell/0/2");
+    d.tap("2 EXE");
+    d.target("EXE");
+    d.check("out", "0.1760326634");
     for &(w, h) in SIZES {
         d.app.restore("", 1);
         d.app.resize(w, h);
@@ -172,6 +214,10 @@ fn slint_pointer_paths() {
         d.check("out", "16");
         d.tap("⌂");
         d.app.render();
+        d.tap("︾");
+        d.target("pick/11");
+        d.check("title", "比例");
+        d.tap("⌂ ︽");
         d.target("pick/3");
         d.check("title", "数据表格");
         d.target("cell/1/2");
@@ -208,6 +254,42 @@ fn slint_pointer_paths() {
     d.tap("AC 7 EXE");
     d.check("out", "7");
     assert!(!d.app.busy());
+    d.tap("AC ⇧ × 𝑥 ▼ 0 ▲ 1");
+    for key in ["EXE", "+", "2", "EXE"] {
+        let (x, y) = d.app.surface.layout.hit(key).unwrap().center();
+        d.app.pointer(0, x, y, d.now);
+        d.app.pointer(1, x, y, d.now + 2);
+        d.now += 3;
+        d.taps += 1;
+    }
+    assert!(d.app.busy());
+    let begin = Instant::now();
+    while d.app.busy() {
+        assert!(begin.elapsed() < Duration::from_secs(10));
+        d.now += 20;
+        std::thread::sleep(Duration::from_millis(2));
+        d.app.tick(d.now);
+    }
+    assert_eq!(
+        d.app.calc.ctx.ans.real().unwrap(),
+        pocket_calc::math::dec("2.5")
+    );
+    d.tap("AC ☷ ▼ OK ▼ OK ▲ OK AC ⌂");
+    assert!(d.app.summary().starts_with("Home "));
+    d.tap("︾");
+    d.target("pick/7");
+    assert!(d.app.summary().starts_with("Complex"));
+    d.tap("⌂ ︽");
+    d.target("pick/0");
+    d.tap("☷ ▼ OK ▼ OK ▼ OK AC");
+    assert!(d.app.summary().starts_with("计算"));
+    d.tap("ON ⌂ ▼ ▶ ▶ OK ▼ OK OK 1 EXE 2 EXE (−) 2 EXE ••• ▼ OK EXE ▼ ▼ OK (−) 1 EXE (−) 3 EXE OK");
+    d.check("out", "True");
+    d.target("confirm/0");
+    d.check("title", "ax²+bx+c = 0");
+    d.tap("EXE ▼ ▼ OK (−) 1 EXE (−) 3 EXE OK");
+    d.target("confirm/1");
+    d.check("out", "-1+√3");
     println!(
         "{} pointer taps, {} screen checks, {} additional sizes",
         d.taps,

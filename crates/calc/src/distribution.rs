@@ -164,7 +164,7 @@ pub fn validate(kind: usize, label: &str, x: D) -> Result<()> {
     match label {
         "σ" => require(x > ZERO, "σ 必须大于 0")?,
         "λ" => require(x > ZERO, "λ 必须大于 0")?,
-        "区域" => require(x > ZERO && x < ONE, "区域须大于 0 且小于 1")?,
+        "区域" => require(x >= ZERO && x <= ONE, "区域须在 0 到 1 之间")?,
         "p" => require(x >= ZERO && x <= ONE, "概率须在 0 到 1 之间")?,
         "N" | "x" if !(2..5).contains(&kind) => {
             int(x, 0, 9999999999)?;

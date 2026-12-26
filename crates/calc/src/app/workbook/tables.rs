@@ -2,14 +2,69 @@ use super::*;
 use crate::editor::{Token, count};
 impl Calculator {
     pub(crate) fn refresh(&mut self) {
-        self.data.checked.clear()
+        if self.mode != 4 {
+            return;
+        }
+        self.data.checked.clear();
+        self.update_column(0);
+        self.update_column(1);
+    }
+    fn function_value(&self, r: usize, i: usize) -> Option<D> {
+        let x = self.data.xs.get(r).copied().flatten()?;
+        if self.ctx.defs[i].is_empty() {
+            return None;
+        }
+        let mut env = self.ctx.clone();
+        env.set("x", x);
+        env.scalar(&self.ctx.defs[i]).ok()
+    }
+    pub(crate) fn update_column(&mut self, i: usize) {
+        if self.mode != 4 {
+            return;
+        }
+        self.data.ys[i] = (0..self.data.xs.len())
+            .map(|r| self.function_value(r, i))
+            .collect();
+        let col = if self.data.table_kind == 0 { i + 1 } else { 1 };
+        if self.data.table_kind == 0 || self.data.table_kind == i + 1 {
+            self.data.checked.retain(|k, _| k % sheet::WIDTH != col);
+        }
+    }
+    pub(crate) fn restore_table(&mut self) {
+        if self.mode == 4 && self.data.ys.iter().any(|v| v.len() != self.data.xs.len()) {
+            self.refresh();
+        }
     }
     pub(super) fn set_x(&mut self, i: usize, v: D) {
         if self.data.xs.len() <= i {
             self.data.xs.resize(i + 1, None)
         }
         self.data.xs[i] = Some(v);
-        self.refresh()
+        self.ctx.set("x", v);
+        for j in 0..2 {
+            self.data.ys[j].resize(self.data.xs.len(), None);
+            self.data.ys[j][i] = self.function_value(i, j);
+        }
+        self.data.checked.retain(|k, _| k / sheet::WIDTH != i);
+    }
+    pub(super) fn table_value(&self, r: usize, c: usize) -> Result<Option<D>> {
+        let g = self.grid.as_ref().ok_or(DIM)?;
+        let Some(&Some(x)) = self.data.xs.get(r) else {
+            return Ok(None);
+        };
+        if c == 0 {
+            return Ok(Some(x));
+        }
+        let i = usize::from(g.cols.get(c).ok_or(DIM)? == "g(x)");
+        if self.ctx.defs[i].is_empty() {
+            return Ok(None);
+        }
+        self.data.ys[i]
+            .get(r)
+            .copied()
+            .flatten()
+            .map(Some)
+            .ok_or(MATH)
     }
     pub fn cell_name(&self, r: usize, c: usize) -> String {
         let Some(g) = &self.grid else {
@@ -37,21 +92,14 @@ impl Calculator {
                 }
                 self.data.sheet.display(k, &self.ctx).map(Some)
             }
-            Table => {
-                let Some(&Some(x)) = self.data.xs.get(r) else {
-                    return Ok(None);
-                };
-                if c == 0 {
-                    return Ok(Some(x));
-                }
-                let i = usize::from(g.cols[c] == "g(x)");
-                if self.ctx.defs[i].is_empty() {
-                    return Ok(None);
-                }
-                let mut env = self.ctx.clone();
-                env.set("x", x);
-                env.scalar(&self.ctx.defs[i]).map(Some)
+            Table
+                if self.verify
+                    && c > 0
+                    && self.data.checked.get(&sheet::key(r, c)) != Some(&true) =>
+            {
+                Ok(None)
             }
+            Table => self.table_value(r, c),
             DistList(_) if c == 1 => match self.data.results.get(r) {
                 None => Ok(None),
                 Some(v) => v.ok_or(MATH).map(Some),
@@ -65,14 +113,17 @@ impl Calculator {
     }
     pub fn cell_text(&self, r: usize, c: usize) -> String {
         let Some(g) = &self.grid else {
-            return String::new();
+            return self
+                .answer_grid()
+                .and_then(|g| g.rows.get(r)?.get(c).copied())
+                .map(|v| decimal(v, &self.ctx.prefs, None))
+                .unwrap_or_default();
         };
-        if g.kind == Table
-            && self.verify
-            && c > 0
-            && let Some(b) = self.data.checked.get(&sheet::key(r, c))
+        if matches!(g.kind, Verify(_))
+            && let Some(s) = self.data.verify_entries.get(c)
+            && !s.is_empty()
         {
-            return if *b { "True" } else { "False" }.into();
+            return s.clone();
         }
         if matches!(g.kind, Verify(1 | 2))
             && let Some(&z) = self.data.verify_values.get(c)
@@ -80,7 +131,6 @@ impl Calculator {
             return format::complex(z, &self.ctx.prefs, Mode::Standard).unwrap_or_default();
         }
         match self.cell_value(r, c) {
-            Ok(Some(_)) if self.verify && g.kind == Table && c > 0 => "?".into(),
             Ok(Some(v)) => decimal(v, &self.ctx.prefs, None),
             Ok(None) => String::new(),
             Err(_) => "错误".into(),
@@ -107,6 +157,14 @@ impl Calculator {
     }
     pub fn grid_hint(&self) -> String {
         let Some(g) = &self.grid else {
+            if let Some(g) = self.answer_grid() {
+                let field = if g.title == "VctAns" {
+                    g.cols[g.c].clone()
+                } else {
+                    format!("{},{}", g.r + 1, g.c + 1)
+                };
+                return format!("{}[{}] = {}", g.title, field, self.cell_text(g.r, g.c));
+            }
             return String::new();
         };
         let value = self.cell_text(g.r, g.c);
@@ -138,7 +196,16 @@ impl Calculator {
                     "SHIFT ( 输入 =    工具 编辑与填充".into()
                 }
             }
-            Table if self.data.xs.is_empty() => "工具 · 定义函数、设置表格范围".into(),
+            Table
+                if self.data.xs.is_empty()
+                    && g.cols
+                        .iter()
+                        .skip(1)
+                        .any(|s| self.ctx.defs[usize::from(s == "g(x)")].is_empty()) =>
+            {
+                "未注册定义方程式 · f(x) 定义".into()
+            }
+            Table if self.data.xs.is_empty() => "工具 · 设置表格范围".into(),
             Stats(..) => format!("{field} = {value}   EXE 录入 · OK 结果"),
             DistList(_) => if self.data.results.is_empty() {
                 "EXE 录入 · OK 设置参数"
@@ -207,7 +274,14 @@ impl Calculator {
                 self.cancel_prompt();
                 return self.ask(Request::CopyRange);
             }
-            Request::CopyRange => self.data.sheet.fill(&self.data.fill, &row, &self.ctx)?,
+            Request::CopyRange | Request::EditRange => {
+                sheet::validate_area(&row)?;
+                let p = self.prompt.as_mut().ok_or(DIM)?;
+                p.request = Request::ApplyRange;
+                p.title = "执行填充 · OK".into();
+                return Ok(());
+            }
+            Request::ApplyRange => self.data.sheet.fill(&self.data.fill, &row, &self.ctx)?,
             Request::Jump => {
                 let k = sheet::address(&row)?;
                 self.grid.as_mut().ok_or(DIM)?.jump(k / 5, k % 5)
@@ -224,6 +298,9 @@ impl Calculator {
         match g.kind {
             Sheet => {
                 self.data.sheet.remove(sheet::key(r, c));
+                if self.data.sheet.automatic() {
+                    self.data.sheet.recalculate(&self.ctx);
+                }
             }
             Stats(..) | DistList(_) => {
                 if r < g.rows.len() {
@@ -239,8 +316,13 @@ impl Calculator {
             }
             _ => {
                 g.rows[r][c] = ZERO;
-                if matches!(g.kind, Verify(1 | 2)) {
-                    self.data.verify_values[c] = ZERO.into()
+                if matches!(g.kind, Verify(_)) {
+                    if let Some(s) = self.data.verify_entries.get_mut(c) {
+                        s.clear();
+                    }
+                    if let Some(v) = self.data.verify_values.get_mut(c) {
+                        *v = ZERO.into();
+                    }
                 }
             }
         }
@@ -309,6 +391,7 @@ impl Calculator {
                 self.refresh();
                 self.open_grid(Table)
             }
+            Task::ClearFunctions => self.data.checked.clear(),
             Task::Refresh if g.kind == Sheet => self.data.sheet.recalculate(&self.ctx),
             Task::Refresh => self.refresh(),
             Task::AutoSheet(on) => self.data.sheet.set_automatic(on, &self.ctx),
@@ -358,7 +441,11 @@ impl Calculator {
         Ok(())
     }
     fn summary(&self) -> Result<stats::Values> {
-        let g = self.grid.as_ref().ok_or(DIM)?;
+        let g = self
+            .grid
+            .as_ref()
+            .or(self.data.previous.as_ref())
+            .ok_or(DIM)?;
         if let Stats(pair, freq) = g.kind {
             stats::summarize(&g.rows, pair, freq)
         } else {
@@ -366,7 +453,11 @@ impl Calculator {
         }
     }
     fn fit(&self, kind: usize) -> Result<Fit> {
-        let g = self.grid.as_ref().ok_or(DIM)?;
+        let g = self
+            .grid
+            .as_ref()
+            .or(self.data.previous.as_ref())
+            .ok_or(DIM)?;
         if let Stats(true, freq) = g.kind {
             stats::regression(&g.rows, kind, freq)
         } else {
@@ -439,7 +530,9 @@ impl Calculator {
         }
         self.data.locals = locals;
         self.data.input_title = "统计计算".into();
-        self.data.previous = self.grid.take();
+        if self.grid.is_some() {
+            self.data.previous = self.grid.take();
+        }
         self.clear();
         Ok(())
     }

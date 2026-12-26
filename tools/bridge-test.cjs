@@ -61,7 +61,22 @@ for (const line of cases.split(/\r?\n/)) {
     }
   }
   const answer = prop === 'off' ? '关机' : expected.replaceAll('\\n', '\n')
-  assert(text === answer || text.endsWith(' ' + answer), line + ' got ' + text)
+  if (text.startsWith('求解方程 ') && prop === 'out') {
+    assert.equal(text, '求解方程 x = ' + answer + ' L−R = 0', line)
+  } else {
+    assert(text === answer || text.endsWith(' ' + answer), line + ' got ' + text)
+  }
+  checked++
+}
+start()
+const manual = fs.readFileSync(path.join(__dirname, '../tests/manual-keys.txt'), 'utf8')
+for (const line of manual.split(/\r?\n/)) {
+  if (!line || line.startsWith('#')) continue
+  const [keys, expected, id] = line.split('|')
+  keys.split(' ').forEach(tap)
+  assert(app.draw(buf))
+  const {text} = info()
+  assert(text === expected || text.endsWith(' ' + expected), id + ' got ' + text)
   checked++
 }
 start()

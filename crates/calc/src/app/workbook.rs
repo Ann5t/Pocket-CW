@@ -90,7 +90,34 @@ impl Grid {
                 DistList(k) => k < 7 && self.cols.len() == 2,
                 Table => self.cols.len() == 2 || self.cols.len() == 3,
                 Sheet => self.cols.len() == 5,
-                _ => self.rows.len() == self.max,
+                Linear(n) => {
+                    (2..=4).contains(&n)
+                        && self.cols.len() == n + 1
+                        && self.max == n
+                        && self.rows.len() == n
+                }
+                Poly(n) | Ineq(n, _) => {
+                    (2..=4).contains(&n)
+                        && self.cols.len() == n + 1
+                        && self.max == 1
+                        && self.rows.len() == 1
+                        && !matches!(self.kind,Ineq(_,k) if k>=SIGNS.len())
+                }
+                Ratio(k) => {
+                    k < RATIOS.len()
+                        && self.max == 1
+                        && self.rows.len() == 1
+                        && self.cols.len() == 3
+                }
+                Range => self.max == 1 && self.rows.len() == 1 && self.cols.len() == 3,
+                Array => {
+                    self.max <= 4
+                        && self.rows.len() == self.max
+                        && self.cols.len() <= 4
+                        && (!self.vector() || self.max == 1 && (2..=3).contains(&self.cols.len()))
+                }
+                Solver => self.max == 1 && self.rows.len() == 1 && self.cols.len() == 1,
+                Verify(k) => k <= 5 && self.max == 1 && self.rows.len() == 1,
             }
     }
     pub(super) fn expensive(&self) -> bool {
@@ -102,11 +129,25 @@ impl Grid {
     pub fn numbered(&self) -> bool {
         self.max > 1
     }
+    /// Parameters are a vertical list followed by a selectable Execute row.
+    pub fn parameters(&self) -> bool {
+        matches!(self.kind, Solver | Range | Dist(..) | Verify(_))
+    }
+    pub fn vector(&self) -> bool {
+        self.kind == Array && self.title.starts_with("Vct")
+    }
     fn down(&self) -> bool {
         matches!(self.kind, Stats(..) | DistList(_) | Table | Sheet)
     }
+    fn last_row(&self) -> usize {
+        if matches!(self.kind, Stats(..) | DistList(_)) {
+            self.rows.len().min(self.max - 1)
+        } else {
+            self.max - 1
+        }
+    }
     fn jump(&mut self, r: usize, c: usize) {
-        self.r = r.min(self.max - 1);
+        self.r = r.min(self.last_row());
         self.c = c.min(self.cols.len() - 1);
         self.editing = false;
         self.ready = false;
@@ -119,9 +160,41 @@ impl Grid {
         } else {
             1
         };
+        if self.vector() {
+            match k {
+                "▲" | "︽" | "◀" => self.c = self.c.saturating_sub(n),
+                "▼" | "︾" | "▶" => self.c = (self.c + n).min(self.cols.len() - 1),
+                _ => return,
+            }
+            self.ready = false;
+            return;
+        }
+        if self.parameters() {
+            let last = self.cols.len();
+            let at = if self.ready { last } else { self.c };
+            let index = match k {
+                "▼" | "︾" | "▶" => (at + n).min(last),
+                "▲" | "︽" => at.saturating_sub(n),
+                // Left/right still traverse fields, including after an invalid range.
+                "◀" => self.c.saturating_sub(n),
+                _ => return,
+            };
+            self.c = index.min(last - 1);
+            self.ready = index == last;
+            return;
+        }
         match k {
+            "▼" if n == 1
+                && self.r == self.last_row()
+                && matches!(self.kind, Stats(..) | DistList(_)) =>
+            {
+                self.r = 0
+            }
+            "▲" if n == 1 && self.r == 0 && matches!(self.kind, Stats(..) | DistList(_)) => {
+                self.r = self.last_row()
+            }
             "▲" | "︽" => self.r = self.r.saturating_sub(n),
-            "▼" | "︾" => self.r = (self.r + n).min(self.max - 1),
+            "▼" | "︾" => self.r = (self.r + n).min(self.last_row()),
             "◀" => self.c = self.c.saturating_sub(n),
             "▶" => self.c = (self.c + n).min(self.cols.len() - 1),
             _ => {}
@@ -153,7 +226,9 @@ impl Grid {
 pub(super) enum Task {
     Grid(GridKind),
     SolveInput,
-    SolveFor(String),
+    SolveFor(String, Option<D>),
+    ContinueSolve,
+    ExitSolve,
     Finish,
     Clear,
     Insert,
@@ -165,6 +240,7 @@ pub(super) enum Task {
     ReturnStats,
     SetFreq(bool),
     SetTable(usize),
+    ClearFunctions,
     Refresh,
     ShowCell(bool),
     AutoSheet(bool),
@@ -188,19 +264,27 @@ pub(super) struct Data {
     fill: Row,
     table_kind: usize,
     xs: Vec<Option<D>>,
+    ys: [Vec<Option<D>>; 2],
     bounds: Vec<D>,
     checked: BTreeMap<usize, bool>,
     params: BTreeMap<String, D>,
     results: Vec<Option<D>>,
     previous: Option<Grid>,
+    #[serde(default)]
+    stats: Option<Grid>,
+    frequency: bool,
+    #[serde(default)]
+    list: Vec<D>,
     locals: stats::Values,
     fit: Option<Fit>,
     pub(super) solving: bool,
     pub(super) input_title: String,
-    solver: Row,
+    pub(super) solver: Row,
     complex_roots: bool,
     old_edit: Option<(Editor, Option<Answer>)>,
+    pub(super) selection: (usize, usize),
     verify_values: Vec<Z>,
+    verify_entries: Vec<String>,
 }
 impl Default for Data {
     fn default() -> Self {
@@ -212,11 +296,15 @@ impl Default for Data {
             fill: vec![],
             table_kind: 0,
             xs: vec![],
+            ys: Default::default(),
             bounds: vec![ONE, d(5), ONE],
             checked: BTreeMap::new(),
             params: BTreeMap::new(),
             results: vec![],
             previous: None,
+            stats: None,
+            frequency: false,
+            list: vec![],
             locals: vec![],
             fit: None,
             solving: false,
@@ -224,16 +312,32 @@ impl Default for Data {
             solver: vec![],
             complex_roots: true,
             old_edit: None,
+            selection: (0, 0),
             verify_values: vec![],
+            verify_entries: vec![],
         }
     }
 }
 impl Data {
+    /// Power clears the worksheets and the table range, but not the
+    /// selected table type or the other persistent app settings.
+    pub(super) fn after_power(&self, env: &Context) -> Self {
+        let mut next = Self {
+            table_kind: self.table_kind,
+            show_values: self.show_values,
+            complex_roots: self.complex_roots,
+            frequency: self.frequency,
+            ..Self::default()
+        };
+        next.sheet.set_automatic(self.sheet.automatic(), env);
+        next
+    }
     pub(super) fn free_input(&self) -> bool {
         !self.input_title.is_empty()
     }
     pub(super) fn reset_table(&mut self, reset_range: bool) {
         self.xs.clear();
+        self.ys = Default::default();
         self.checked.clear();
         if reset_range {
             self.bounds = vec![ONE, d(5), ONE];
@@ -247,10 +351,10 @@ impl Data {
         self.locals.clear();
         self.results.clear();
         self.previous = None;
-        self.checked.clear();
         self.input_title.clear();
         self.old_edit = None;
         self.verify_values.clear();
+        self.verify_entries.clear();
     }
 }
 impl Calculator {
@@ -262,13 +366,40 @@ impl Calculator {
         ctx.fit = self.data.fit;
         ctx
     }
+    // The statistics editor outlives its calculation screen. Distribution
+    // lists are shared between distributions until another app starts.
+    pub(super) fn remember_rows(&mut self, next: usize) {
+        let editor = self
+            .grid
+            .as_ref()
+            .filter(|g| matches!(g.kind, Stats(..) | DistList(_)))
+            .or(self.data.previous.as_ref());
+        if let Some(g) = editor {
+            match g.kind {
+                Stats(..) => self.data.stats = Some(g.clone()),
+                DistList(_) => {
+                    self.data.list = g.rows.iter().filter_map(|r| r.first().copied()).collect()
+                }
+                _ => {}
+            }
+        }
+        if next != 2 {
+            self.data.list.clear();
+        }
+    }
     pub(super) fn launch(&mut self) {
         self.menus.clear();
         let mode = self.mode;
+        let freq = self.data.frequency
+            || self
+                .data
+                .stats
+                .as_ref()
+                .is_some_and(|g| matches!(g.kind, Stats(_, true)));
         let items = match mode {
             1 => vec![
-                Item::work("单变量统计", Task::Grid(Stats(false, false))),
-                Item::work("双变量统计", Task::Grid(Stats(true, false))),
+                Item::work("单变量统计", Task::Grid(Stats(false, freq))),
+                Item::work("双变量统计", Task::Grid(Stats(true, freq))),
             ],
             2 => distribution::NAMES
                 .iter()
@@ -343,6 +474,15 @@ impl Calculator {
         self.menus.clear();
         let g = match kind {
             Stats(pair, freq) => {
+                self.data.frequency = freq;
+                if let Some(mut g) = self.data.stats.take()
+                    && g.kind == kind
+                    && g.valid()
+                {
+                    g.jump(0, 0);
+                    self.grid = Some(g);
+                    return;
+                }
                 let mut cols = if pair { vec!["x", "y"] } else { vec!["x"] };
                 if freq {
                     cols.push("Freq")
@@ -361,7 +501,15 @@ impl Calculator {
             }
             DistList(k) => {
                 self.data.results.clear();
-                Grid::new(kind, distribution::NAMES[k], &["x", "P"], 45, false)
+                let mut g = Grid::new(kind, distribution::NAMES[k], &["x", "P"], 45, false);
+                g.rows = self
+                    .data
+                    .list
+                    .iter()
+                    .take(45)
+                    .map(|&x| vec![x, ZERO])
+                    .collect();
+                g
             }
             Dist(k, batch) => {
                 let names = &distribution::PARAMS[k][usize::from(batch)..];
@@ -448,13 +596,20 @@ impl Calculator {
             return Ok(());
         }
         if r == g.r && c == g.c {
+            if g.parameters() && g.ready {
+                self.grid.as_mut().unwrap().ready = false;
+            }
             return Ok(());
         }
         if g.editing && !self.ed.empty() {
             self.save_cell()?
         }
         self.clear();
-        self.grid.as_mut().unwrap().jump(r, c);
+        if self.pages.is_none() {
+            self.grid.as_mut().unwrap().jump(r, c);
+        } else {
+            self.grid.as_mut().unwrap().editing = false;
+        }
         Ok(())
     }
     fn save_cell(&mut self) -> Result<()> {
@@ -468,11 +623,16 @@ impl Calculator {
                 .sheet
                 .edit(sheet::key(r, c), row.clone(), &self.ctx);
         }
-        if matches!(kind, Verify(1 | 2)) {
+        if let Verify(i) = kind {
             let mut env = self.ctx.clone();
-            env.complex = true;
+            env.complex = matches!(i, 1 | 2) && self.data.complex_roots;
             let v = env.calculate(row)?.z()?;
-            self.data.verify_values[c] = v;
+            if !env.complex {
+                require(v.i.is_zero(), MATH)?;
+            }
+            *self.data.verify_values.get_mut(c).ok_or(DIM)? = v;
+            self.data.verify_entries.resize(g.cols.len(), String::new());
+            self.data.verify_entries[c] = plain(row);
             self.grid.as_mut().unwrap().rows[0][c] = v.r;
             return Ok(());
         }
@@ -499,10 +659,13 @@ impl Calculator {
                 if c == 0 {
                     self.set_x(r, v)
                 } else {
-                    let expected = self.cell_value(r, c)?.ok_or("无可验证结果")?;
-                    self.data
-                        .checked
-                        .insert(sheet::key(r, c), equivalent(v, expected));
+                    let expected = self.table_value(r, c)?.ok_or("无可验证结果")?;
+                    let correct = equivalent(v, expected);
+                    self.data.checked.insert(sheet::key(r, c), correct);
+                    self.report(
+                        "函数验证",
+                        vec![Line::text(if correct { "True" } else { "False" })],
+                    );
                 }
             }
             _ => self.set_row_value(v)?,
@@ -534,7 +697,11 @@ impl Calculator {
             if submit(k) {
                 self.save_cell()?;
                 self.clear();
-                self.grid.as_mut().unwrap().advance();
+                let g = self.grid.as_mut().unwrap();
+                g.editing = false;
+                if self.pages.is_none() {
+                    g.advance();
+                }
                 return Ok(true);
             }
             return Ok(false);
@@ -578,12 +745,17 @@ impl Calculator {
         }
         Ok(true)
     }
-    fn grid_back(&mut self) -> Result<()> {
+    pub(super) fn grid_back(&mut self) -> Result<()> {
         let kind = self.grid.as_ref().unwrap().kind;
         match kind {
             Array => self.finish_array()?,
             Range => self.open_grid(Table),
-            Dist(_, true) | Verify(_) => self.grid = self.data.previous.take(),
+            Dist(_, true) => self.grid = self.data.previous.take(),
+            Verify(_) => {
+                self.grid = self.data.previous.take();
+                let kind = self.grid.as_ref().ok_or(DIM)?.kind;
+                self.check_menu(kind);
+            }
             Solver => {
                 self.grid = None;
                 self.data.solving = true;
@@ -591,8 +763,12 @@ impl Calculator {
             }
             Sheet | Table => self.home(),
             _ => {
+                self.remember_rows(self.mode);
                 self.grid = None;
                 self.launch();
+                if matches!(kind, Stats(true, _)) {
+                    self.menus[0].index = 1;
+                }
                 let parent = match kind {
                     Ineq(n, _) => Some(n - 2),
                     Linear(_) => Some(0),
@@ -637,21 +813,32 @@ impl Calculator {
                 self.data.solving = true;
                 self.data.input_title = "求解方程 · 输入等式".into()
             }
-            Task::SolveFor(name) => self.solver_fields(&name)?,
+            Task::SolveFor(name, initial) => self.solver_fields(&name, initial)?,
+            Task::ContinueSolve => self.solve_now()?,
+            Task::ExitSolve => self.grid_back()?,
             Task::ComplexRoots(b) => self.data.complex_roots = b,
             Task::CheckAnswer(i) => self.answer_fields(i)?,
             Task::ArraySize(i, h, w) => self.size_menu(i, h, w),
             Task::ArrayEdit(i, new, h, w) => self.array_edit(i, new, h, w)?,
             Task::ArrayAssign(i) => {
-                let m = self
-                    .answer
-                    .as_ref()
-                    .ok_or(DIM)?
-                    .output
-                    .value
-                    .array()?
-                    .clone();
-                self.ctx.set(&self.array_name(i), m)
+                let m = if self.grid.as_ref().is_some_and(|g| g.kind == Array) {
+                    let name = self.grid.as_ref().unwrap().title.clone();
+                    self.finish_array()?;
+                    self.ctx.get(&name)?.array()?.clone()
+                } else {
+                    let m = self
+                        .answer
+                        .as_ref()
+                        .ok_or(DIM)?
+                        .output
+                        .value
+                        .array()?
+                        .clone();
+                    self.answer = None;
+                    m
+                };
+                self.ctx.set(&self.array_name(i), m);
+                self.array_edit(i, false, 0, 0)?;
             }
             Task::StatsResults => self.stats_menu()?,
             Task::Summary => self.stats_report(None)?,
@@ -675,6 +862,9 @@ impl Calculator {
                 let row = &g.rows[0];
                 let xs = sheet::table(row[0], row[1], row[2], self.data.table_kind == 0)?;
                 self.data.bounds = row.clone();
+                if let Some(&x) = xs.last() {
+                    self.ctx.set("x", x);
+                }
                 self.data.xs = xs.into_iter().map(Some).collect();
                 self.refresh();
                 self.open_grid(Table)
@@ -687,11 +877,11 @@ impl Calculator {
             }
             Stats(..) => self.stats_menu()?,
             Array => self.finish_array()?,
-            _ => self.run_problem()?,
+            _ => self.run_problem(false)?,
         }
         Ok(())
     }
 }
 fn equivalent(a: D, b: D) -> bool {
-    (a - b).abs() <= max(max(a.abs(), b.abs()), dec("1e-99")) * dec("1e-27")
+    (a - b).abs() <= max(max(a.abs(), b.abs()), dec("1e-99")) * dec("2e-22")
 }

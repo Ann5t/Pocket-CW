@@ -62,16 +62,16 @@ pub fn base_text(v: D, b: u8) -> Result<String> {
     let n = base_integer(v)?;
     let u = n as u32;
     Ok(match b {
-        2 => format!("{u:b}"),
-        8 => format!("{u:o}"),
-        16 => format!("{u:X}"),
+        2 => format!("{u:032b}"),
+        8 => format!("{u:011o}"),
+        16 => format!("{u:08X}"),
         10 => n.to_string(),
         _ => return Err(SYNTAX),
     })
 }
 impl Context {
     pub fn set(&mut self, name: &str, v: impl Into<Value>) {
-        self.vars.insert(name.to_owned(), v.into());
+        self.vars.insert(name.to_owned(), v.into().significant());
     }
     pub fn get(&self, name: &str) -> Result<Value> {
         if let Some(v) = self.vars.get(name) {
@@ -106,6 +106,11 @@ impl Context {
         Ok(self.clone().evaluate(&ast)?.value)
     }
     pub fn evaluate(&mut self, ast: &Expr) -> Result<Output> {
+        self.evaluate_with_guard(ast, false)
+    }
+    /// Iterative solvers sample the residual between two nearby values.
+    /// Rounding each sample to a display register would erase the slope.
+    pub(crate) fn evaluate_with_guard(&mut self, ast: &Expr, guard: bool) -> Result<Output> {
         let mut evaluator = Evaluator {
             ctx: self,
             extra: None,
@@ -114,7 +119,8 @@ impl Context {
             defs: [None, None],
             active: 0,
             nested: false,
-            remaining: 500000,
+            guard,
+            remaining: 8_000_000,
         };
         let mut value = evaluator.walk(ast, 0)?.limited()?;
         if evaluator.ctx.base != 0 {
@@ -127,7 +133,9 @@ impl Context {
         }
         Ok(Output {
             value,
-            extra: evaluator.extra,
+            extra: evaluator
+                .extra
+                .map(|(a, b, x)| (a, b, math::significant(x))),
             summands: evaluator.summands,
         })
     }
@@ -146,7 +154,7 @@ impl Context {
             let output = pending.evaluate(&ast)?;
             if let Some(name) = target {
                 require(VARS.contains(&name), SYNTAX)?;
-                pending.set(name, output.value.real()?);
+                pending.set(name, output.value.z()?);
             }
             pending.ans = output.value.clone();
             results.push(output);
@@ -155,6 +163,19 @@ impl Context {
         Ok(results)
     }
     pub fn verify(&self, row: &[Token]) -> Result<bool> {
+        // A chain has one direction. Equality comparisons form a separate
+        // family, and are the only comparisons defined for complex operands.
+        let mut family = None;
+        for t in row.iter().filter(|t| RELATIONS.contains(&t.tag.as_str())) {
+            let direction = match t.tag.as_str() {
+                ">" | "≥" => 1,
+                "<" | "≤" => -1,
+                _ => 0,
+            };
+            require(family.is_none_or(|previous| previous == direction), SYNTAX)?;
+            family = Some(direction);
+        }
+        require(family.is_some(), "无运算符")?;
         let mut start = 0;
         let mut left: Option<Z> = None;
         let mut relation = "";
@@ -164,9 +185,12 @@ impl Context {
                 continue;
             }
             let x = self.calculate(&row[start..i])?.z()?;
+            if family != Some(0) {
+                x.real()?;
+            }
             if let Some(y) = left {
                 let eq =
-                    (x - y).norm() <= max(max(x.norm(), y.norm()), dec("1e-99")) * dec("1e-28");
+                    (x - y).norm() <= max(max(x.norm(), y.norm()), dec("1e-99")) * dec("1e-23");
                 valid &= match relation {
                     "=" => eq,
                     "≠" => !eq,
@@ -204,6 +228,7 @@ struct Evaluator<'a> {
     defs: [Option<Arc<Expr>>; 2],
     active: u8,
     nested: bool,
+    guard: bool,
     remaining: i32,
 }
 impl Evaluator<'_> {
@@ -248,18 +273,23 @@ impl Evaluator<'_> {
         Ok(match op {
             "+" | "−" => {
                 let v = if op == "+" { y } else { -y };
-                Z::new(math::add_guarded(x.r, v.r), math::add_guarded(x.i, v.i)).into()
+                let add = if self.guard {
+                    math::add_guarded
+                } else {
+                    math::add_register
+                };
+                Z::new(add(x.r, v.r), add(x.i, v.i)).into()
             }
             "×" => (x * y).into(),
             "÷" => x.divide(y)?.into(),
             "÷R" => {
                 let (x, y) = (x.real()?, y.real()?);
                 require(!y.is_zero(), MATH)?;
-                if x < ZERO || y < ZERO || !x.frac().is_zero() || !y.frac().is_zero() {
+                if x < y || y < ZERO || x >= d(10_000_000_000) || (x % y).is_zero() {
                     return Ok((x / y).into());
                 }
                 self.extra = Some(("".into(), "余数".into(), x % y));
-                (x / y).int().into()
+                ((x / y).int() + ZERO).into()
             }
             "^" => x.pow(y.real()?, ctx.complex)?.into(),
             "∠" => {
@@ -337,6 +367,7 @@ impl Evaluator<'_> {
             }
             ("Rec" | "Pol", 2) => {
                 let z = if op == "Rec" {
+                    require(x.real()? >= ZERO, MATH)?;
                     Z::polar(x.real()?, y()?, angle)?
                 } else {
                     let t = Z::new(x.real()?, y()?);
@@ -378,6 +409,12 @@ impl Evaluator<'_> {
             _ => {}
         }
         let v = x.real()?;
+        match op {
+            "sinh" | "cosh" => require(v.abs() <= dec("230.2585092"), MATH)?,
+            "asinh" | "acosh" => require(v.abs() <= dec("4.999999999e99"), MATH)?,
+            "atanh" => require(v.abs() <= dec("0.9999999999"), MATH)?,
+            _ => {}
+        }
         let r = match op {
             "sin" | "cos" | "tan" | "asin" | "acos" | "atan" => angle.trig(op, v)?,
             "sinh" => v.sinh(),
@@ -388,8 +425,8 @@ impl Evaluator<'_> {
             "atanh" => v.atanh(),
             "ln" => v.ln(),
             "log" => v.log10(),
-            "Int" => v.int(),
-            "Intg" => v.floor(),
+            "Int" => v.int() + ZERO,
+            "Intg" => v.floor() + ZERO,
             "Not" => d((!base_integer(v)?) as i64),
             "Neg" => d(-(base_integer(v)? as i64)),
             "Rnd" => round_result(v, ctx.prefs.precision),
@@ -413,11 +450,19 @@ impl Evaluator<'_> {
                 && (args.len() == n || matches!(op, "integral" | "diff") && args.len() == n + 1),
             SYNTAX,
         )?;
+        let guard = self.guard;
+        self.guard = true;
         let mut params = [ZERO; 3];
         for (v, e) in params.iter_mut().zip(&args[1..]) {
             *v = self.walk(e, depth)?.real()?
         }
         let [a, b, c] = params;
+        if op == "sum" && matches!(&args[0], Expr::Name(n) if n == "x") {
+            let lo = int(a, -9_999_999_999, 9_999_999_999)?;
+            let hi = int(b, lo, 9_999_999_999)?;
+            self.guard = guard;
+            return Ok((d(hi - lo + 1) * d(lo + hi) / d(2)).into());
+        }
         let old = self.x;
         self.nested = true;
         let mut f = |x: D| {
@@ -435,6 +480,7 @@ impl Evaluator<'_> {
         };
         self.x = old;
         self.nested = false;
+        self.guard = guard;
         Ok(r?.into())
     }
     fn user_function(&mut self, op: &str, args: &[Expr], depth: u8) -> Result<Value> {
@@ -469,8 +515,16 @@ impl Evaluator<'_> {
         require(depth < 96, "堆栈错误")?;
         let depth = depth + 1;
         let v = match t {
-            Expr::Literal(x) => return Ok((*x).into()),
-            Expr::Name(name) => return self.name(name),
+            Expr::Literal(x) => (*x).into(),
+            Expr::Name(name) => {
+                let value = self.name(name)?;
+                if !self.ctx.complex
+                    && let Value::N(z) = &value
+                {
+                    z.real()?;
+                }
+                value
+            }
             Expr::Post(op, arg) => {
                 let x = self.walk(arg, depth)?.real()?;
                 self.post(op, x)?
@@ -499,6 +553,10 @@ impl Evaluator<'_> {
                 }
             },
         };
-        v.limited()
+        if self.guard {
+            v.limited()
+        } else {
+            v.significant().limited()
+        }
     }
 }

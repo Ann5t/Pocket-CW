@@ -37,6 +37,8 @@ Remove-Item Env:EXTENDED_CALCULATOR_TEST
 
 [逐键用例](../crates/calc/tests/keys.txt)每行包括按键、观察位置和预期值，空行表示重新开始。新增用例时尽量从「主屏幕」进入，保留后续结果、修改数据和报错恢复步骤。如修改面板文字，请同步核对字体字形。
 
+[兼容性测试](../crates/calc/tests/compatibility.rs)还会读取 [244 个参考读数](../crates/calc/tests/number_cases.txt)。手动复现可使用[跨端按键表](../tests/manual-keys.txt)。每行依次给出连续键序、无障碍读数的末尾、截图名。首行的 `ON` 会清除计算器的工作数据，只在测试环境运行。
+
 ## Android
 
 需要 JDK、Android 平台 35、Build Tools 35.0.0 和 Android NDK。测试使用 JDK 25、NDK 30.0.16248370。将 `JAVA_HOME`、`ANDROID_HOME` 和 `ANDROID_NDK_HOME` 指向各自的安装目录。NDK 目录应直接包含 `toolchains`。
@@ -47,7 +49,7 @@ rustup target add aarch64-linux-android x86_64-linux-android
 python -X utf8 tools/check-packages.py --only apk
 ```
 
-脚本用 NDK 编译双架构动态库，调用 aapt2、d8、zipalign 和 apksigner，检查签名和清单，生成 `dist/Pocket-CW-0.2.0-preview.2.apk`。最低 API 26，目标 API 35，版本码 20002。
+脚本用 NDK 编译双架构动态库，调用 aapt2、d8、zipalign 和 apksigner，检查签名和清单，生成 `dist/Pocket-CW-0.2.0-preview.3.apk`。最低 API 26，目标 API 35，版本码 20003。
 
 首次构建会在当前 Windows 账号的 `%LOCALAPPDATA%\Pocket-CW\signing` 创建专用预览签名，口令由 DPAPI 保护。请自行妥善保管签名资料。不同签名不能直接覆盖安装。仓库不含私钥。公开预览版证书的 SHA-256 指纹为
 
@@ -61,16 +63,16 @@ be995b88194eaa2dfaeb50c08f2f4fe7773f6f9434260c803e2a7877b2c3f0f4
 
 ```powershell
 $serial = 'emulator-5554'
-adb -s $serial install dist/Pocket-CW-0.2.0-preview.2.apk
+adb -s $serial install dist/Pocket-CW-0.2.0-preview.3.apk
 adb -s $serial shell am start -W -n io.github.ann5t.pocketcw/.CalculatorActivity
 python -X utf8 tools/android-smoke.py --serial $serial
 ```
 
-输出在 `artifacts/phone`。测试从系统无障碍树读取按键位置和结果，切换横竖屏后会恢复原先的旋转设置。请同时查看输出的白款和黑款截图，确认系统时间与电量图标清晰可见。从同签名的上个版本覆盖安装时，先输入未完成的 `234+`，退回桌面，用 `adb -s $serial install -r dist/Pocket-CW-0.2.0-preview.2.apk` 安装同签名包，重开后输入 `56 EXE`，核对 290。
+输出在 `artifacts/phone`。测试从系统无障碍树读取按键位置和结果，切换横竖屏后会恢复原先的旋转设置。请同时查看输出的白款和黑款截图，确认系统时间与电量图标清晰可见。从同签名的上个版本覆盖安装时，先输入未完成的 `234+`，退回桌面，用 `adb -s $serial install -r dist/Pocket-CW-0.2.0-preview.3.apk` 安装同签名包，重开后输入 `56 EXE`，核对 290。
 
 ## HarmonyOS
 
-测试使用 DevEco Studio 的 HarmonyOS SDK 26.0.1.130，工程最低兼容 5.0.0（API 12）。使用 SDK 自带的 clang、ohpm、hvigor 和 Node。非默认安装目录可给脚本传入 `-Studio`。
+测试使用 DevEco Studio 的 HarmonyOS SDK 26.0.1.130，工程最低兼容 5.0.0（API 12），目标 SDK 为 26.0.1。使用 SDK 自带的 clang、ohpm、hvigor 和 Node。非默认安装目录可给脚本传入 `-Studio`。
 
 ```powershell
 rustup target add aarch64-unknown-linux-ohos x86_64-unknown-linux-ohos
@@ -78,9 +80,22 @@ rustup target add aarch64-unknown-linux-ohos x86_64-unknown-linux-ohos
 python -X utf8 tools/check-packages.py --only hap
 ```
 
-脚本分别构建两种架构的 Rust 静态库，链接 C 适配器，准备图标和许可，调用 hvigor 编译 ArkTS。应用版本由 `AppScope/app.json5` 的 `versionName` 指定，与 `Cargo.toml` 同步。`entry/oh-package.json5` 的 `1.0.0` 仅用于本地模块依赖。输出 `dist/Pocket-CW-0.2.0-preview.2-unsigned.hap`，**该文件未签名，不能直接装到手机**。
+脚本分别构建两种架构的 Rust 静态库，链接 C 适配器，准备图标和许可，调用 hvigor 编译 ArkTS。应用版本由 `AppScope/app.json5` 的 `versionName` 指定，与 `Cargo.toml` 同步。`entry/oh-package.json5` 的 `1.0.0` 仅用于本地模块依赖。输出 `dist/Pocket-CW-0.2.0-preview.3-unsigned.hap`，**该文件未签名，不能直接装到手机**。
 
-要调试手机，在脚本准备好资源后，用 DevEco Studio 打开 `platforms/harmony`。在项目的 Signing Configs 中配置与本项目包名及测试设备匹配的开发签名，再选择已授权设备运行。签名配置、证书和描述文件只保留在本地。不要将账户路径或签名材料提交进仓库。
+### 在鸿蒙手机调试
+
+1. 先运行上面的构建命令。用 DevEco Studio 打开准备好资源和原生库的 `platforms/harmony`。要隔离本地签名信息，可先将这个目录复制到仓库外，在副本中操作。
+2. 在项目的 Signing Configs 为应用和测试设备配置自己的开发签名。使用自动签名时，开发者服务会接收应用与设备的调试标识。请确认选择的设备。签名配置、证书和描述文件只留在本机。
+3. 解锁手机，选中目标设备并运行 entry。需要从命令行复测时，在已签名的工程目录用 `hdc list targets` 确认连接，替换下面的连接标识。仅在手里已有对应开发签名包时运行。
+
+```powershell
+$target = '设备连接标识'
+$hap = 'entry/build/default/outputs/default/entry-default-signed.hap'
+hdc -t $target install -r $hap
+hdc -t $target shell aa start -a EntryAbility -b io.github.ann5t.pocketcw
+```
+
+覆盖安装要求签名兼容。若启动时系统提示锁屏，先手动解锁再启动。打开「计算」输入 `6 ÷ 2 ×10ⁿ 3 EXE`，核对 3000。完成 `1/2 + 1/3` 后重新启动应用，核对算式和 5/6 都能恢复。
 
 ### 两种桌面检查
 
@@ -96,7 +111,7 @@ python -X utf8 tools/check-packages.py --only hap
 
 在脚本打印的 `artifacts/preview-…` 文件夹查看六张截图。依次应为 1、3/2、黑款 3/2、主屏幕、−1+√3、−1−√3。两种分辨率为 780 × 1600 和 1560 × 3200。脚本检测画面变化，具体读数要看截图。预览器的文件和触感接口会使用模拟实现，仍需签名后在设备上验证冷启动、存储、振动、旋转和返回手势。
 
-完整回放用 `./tools/harmony-preview.ps1 -AllModes`。它在同一次启动中执行 339 次触摸，按编号保存 27 张截图。可与[逐屏预期](../tests/preview.txt)对照。`@0` 至 `@11` 表示点主屏幕对应应用，`⇧` 是 SHIFT，`▤₋` 是分数键，`▤` 是目录键。
+完整回放用 `./tools/harmony-preview.ps1 -AllModes`。同一次启动先执行[跨端按键表](../tests/manual-keys.txt)，再执行[12 个应用的逐屏预期](../tests/preview.txt)，共 744 次触摸、63 张结果截图。前一组文件名以 `manual-` 开头，后一组按编号保存。`@0` 至 `@11` 表示点主屏幕对应应用，`⇧` 是 SHIFT，`▤₋` 是分数键，`▤` 是目录键。
 
 ## 离线浏览器文件
 
@@ -109,11 +124,11 @@ python -X utf8 tools/offline.py
 python -X utf8 tools/check-packages.py --only html
 ```
 
-输出 `dist/Pocket-CW-0.2.0-preview.2.html`。自动化检查可选，用 Node 24、playwright-core 和本机 Microsoft Edge 运行。可通过 `BROWSER_PATH` 指定另一份 Chromium 可执行文件。
+输出 `dist/Pocket-CW-0.2.0-preview.3.html`。自动化检查可选，用 Node 24、playwright-core 和本机 Microsoft Edge 运行。可通过 `BROWSER_PATH` 指定另一份 Chromium 可执行文件。
 
 ```powershell
 npm install --no-save --no-package-lock playwright-core@1.66.1
-node tools/offline-smoke.mjs dist/Pocket-CW-0.2.0-preview.2.html
+node tools/offline-smoke.mjs dist/Pocket-CW-0.2.0-preview.3.html
 ```
 
 ## 打包检查与第三方资源

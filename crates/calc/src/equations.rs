@@ -239,7 +239,7 @@ pub fn inequality(input: &[D], sign: &str, prefs: &Prefs) -> Result<String> {
             i += 1
         }
         if lo == 0 && i == good.len() - 1 {
-            return Ok("全体实数".into());
+            return Ok("所有实数".into());
         }
         if lo == i && i % 2 == 1 {
             parts.push(format!("x = {}", label(i / 2)?))

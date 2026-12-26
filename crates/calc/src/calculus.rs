@@ -117,7 +117,8 @@ pub fn derivative(mut f: impl FnMut(D) -> Result<D>, x: D, tol: D) -> Result<D> 
         let b = finite(f(x - h)?)?;
         let r = (a - center) / h;
         let l = (center - b) / h;
-        let v = (r + l) / d(2);
+        // Direct symmetry avoids subtracting two noisy slopes at an extremum.
+        let v = crate::math::add_guarded(a, -b) / (h * d(2));
         if let Some(old) = prev {
             let next = (v * d(100) - old) / d(99);
             let scale = max(ONE, next.abs());
@@ -137,7 +138,7 @@ pub fn derivative(mut f: impl FnMut(D) -> Result<D>, x: D, tol: D) -> Result<D> 
 pub fn series(mut f: impl FnMut(D) -> Result<D>, a: D, b: D, product: bool) -> Result<D> {
     let lo = int(a, -9999999999, 9999999999)?;
     let hi = int(b, lo, 9999999999)?;
-    require(hi - lo <= 500000, "计算超限")?;
+    // Non-trivial series use the cancellable expression evaluation budget.
     let mut out = if product { ONE } else { ZERO };
     for i in lo..=hi {
         let x = f(d(i))?;
@@ -145,12 +146,18 @@ pub fn series(mut f: impl FnMut(D) -> Result<D>, a: D, b: D, product: bool) -> R
     }
     Ok(out)
 }
-pub fn solve(mut f: impl FnMut(D) -> Result<D>, mut x: D) -> Result<D> {
+pub fn solve(f: impl FnMut(D) -> Result<D>, mut x: D) -> Result<D> {
+    newton(f, &mut x)?.ok_or("无法求解")
+}
+/// A batch of Newton iterations. Preserve the latest estimate on exhaustion
+/// to support Continue without committing it to the user's variable.
+pub fn newton(mut f: impl FnMut(D) -> Result<D>, guess: &mut D) -> Result<Option<D>> {
+    let mut x = *guess;
     let error = "无法求解";
     let mut y = f(x)?;
     for _ in 0..100 {
         if y.is_zero() {
-            return Ok(x);
+            return Ok(Some(x));
         }
         let slope = derivative(&mut f, x, dec("1e-12")).map_err(|_| error)?;
         if slope.is_zero() {
@@ -163,10 +170,11 @@ pub fn solve(mut f: impl FnMut(D) -> Result<D>, mut x: D) -> Result<D> {
         require(z.abs() < dec("1e100"), error)?;
         let residual = f(z)?;
         if residual.abs() < dec("1e-20") && dx.abs() <= max(z.abs(), ONE) * dec("1e-15") {
-            return Ok(z);
+            return Ok(Some(z));
         }
         x = z;
         y = residual;
     }
-    Err(error)
+    *guess = x;
+    Ok(None)
 }

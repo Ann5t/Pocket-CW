@@ -129,7 +129,27 @@ impl Calculator {
             return Ok(match self.mode {
                 9 | 10 => self.array_tools(),
                 1 if self.data.free_input() => {
-                    vec![Item::work("返回统计编辑器", Task::ReturnStats)]
+                    let mut list = vec![Item::work("返回统计编辑器", Task::ReturnStats)];
+                    if let Some(f) = self.data.fit {
+                        list.extend([
+                            Item::work("双变量结果", Task::Summary),
+                            Item::work("回归计算结果", Task::Regression(f.kind)),
+                            Item::open(
+                                "选择回归类型",
+                                stats::MODELS
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(i, &s)| {
+                                        Item::work(s, Task::StatsCalc(Some(i)))
+                                            .detail(if i == f.kind { "✓" } else { "" })
+                                    })
+                                    .collect(),
+                            ),
+                        ]);
+                    } else {
+                        list.push(Item::work("单变量结果", Task::Summary));
+                    }
+                    list
                 }
                 _ => vec![],
             });
@@ -232,7 +252,18 @@ impl Calculator {
                             })
                             .collect(),
                     ),
-                    edit(),
+                    if self.verify {
+                        Item::open(
+                            "编辑",
+                            vec![
+                                Item::work("插入行", Task::Insert),
+                                confirm("全部删除", Task::Clear),
+                                Item::work("删除f/g列", Task::ClearFunctions),
+                            ],
+                        )
+                    } else {
+                        edit()
+                    },
                     Item::work("重新计算", Task::Refresh),
                 ]
             }
@@ -244,6 +275,12 @@ impl Calculator {
                 ],
             )],
             Array => vec![
+                Item::open(
+                    "赋值",
+                    (0..4)
+                        .map(|i| Item::work(self.array_name(i), Task::ArrayAssign(i)))
+                        .collect(),
+                ),
                 Item::work("完成编辑", Task::Finish),
                 confirm("全部清零", Task::Clear),
             ],

@@ -221,12 +221,19 @@ impl Typeset {
             }
             tag => {
                 let s = match tag {
+                    "var:A" => "𝐴",
+                    "var:B" => "𝐵",
+                    "var:C" => "𝐶",
+                    "var:D" => "𝐷",
+                    "var:E" => "𝐸",
+                    "var:F" => "𝐹",
                     "x" => "𝑥",
                     "y" => "𝑦",
                     "z" => "𝑧",
                     "i" => "𝑖",
                     "f(" => "𝑓(",
                     "g(" => "𝑔(",
+                    "Simp" => "▷Simp",
                     _ => face(tag),
                 };
                 let gap = if matches!(tag, "+" | "−" | "×" | "÷" | "=" | "<" | ">" | "≤" | "≥")
@@ -307,6 +314,15 @@ impl Typeset {
         } else {
             unit.min((area.w / self.width.max(0.1)).max(max_size * 0.72))
         };
+        let mut area = area;
+        let bounds = area.clone();
+        let marker = if !align_right && self.width * scale > area.w + 0.01 {
+            (max_size * 0.54).min(area.w * 0.10)
+        } else {
+            0.
+        };
+        area.x += marker;
+        area.w -= marker * 2.;
         let overflow = (self.width * scale - area.w).max(0.);
         let scroll = self.cursor.map_or(overflow, |x| {
             (x * scale - area.w * 0.86).clamp(0., overflow)
@@ -345,8 +361,79 @@ impl Typeset {
             p.line = (p.line * scale).max(1.);
             parts.push(p)
         }
+        if marker > 0. {
+            for (left, visible) in [(true, scroll > 0.01), (false, scroll < overflow - 0.01)] {
+                let x = if left {
+                    bounds.x
+                } else {
+                    bounds.x + bounds.w - marker
+                };
+                parts.push(Part {
+                    inverted: true,
+                    ..bar(Bounds::new(x, bounds.y, marker, bounds.h))
+                });
+                if visible {
+                    let h = (marker * 1.2).min(bounds.h);
+                    parts.push(text(
+                        if left { "◁" } else { "▷" },
+                        Bounds::new(x, bounds.y + (bounds.h - h) * 0.5, marker, h),
+                        marker,
+                        1,
+                    ));
+                }
+            }
+        }
         parts
     }
+}
+
+/// Line input has a flat cursor. Split only at token boundaries and map
+/// each hit target back to its absolute position in the full expression.
+pub fn linear_input(
+    ed: &Editor,
+    editing: bool,
+    area: Bounds,
+    rh: f32,
+    lines: usize,
+) -> (Vec<Part>, usize) {
+    let size = rh * 0.73;
+    let mut breaks = vec![0];
+    let mut used = 0.;
+    for (i, token) in ed.root.iter().enumerate() {
+        let width = Typeset::field(ed, token, &mut vec![], i, 1., false).width * size;
+        if used + width > area.w - size * 0.15 && used > 0. {
+            breaks.push(i);
+            used = 0.;
+        }
+        used += width;
+    }
+    let current = if editing {
+        breaks.partition_point(|&i| i <= ed.pos).saturating_sub(1)
+    } else {
+        breaks.len() - 1
+    };
+    let first = current.saturating_sub(lines - 1);
+    let count = lines.min(breaks.len() - first);
+    breaks.push(ed.root.len());
+    let mut result = vec![];
+    for i in first..first + count {
+        let start = breaks[i];
+        let mut view = Editor::new(ed.root[start..breaks[i + 1]].to_vec());
+        view.pos = ed.pos.saturating_sub(start).min(view.root.len());
+        view.overwrite = ed.overwrite;
+        let row = Bounds::new(area.x, area.y + rh * (i - first) as f32, area.w, rh);
+        for mut part in input(&view, editing && i == current, row, size) {
+            if let Some(k) = part
+                .action
+                .strip_prefix("cursor/")
+                .and_then(|s| s.parse::<usize>().ok())
+            {
+                part.action = format!("cursor/{}", start + k).into();
+            }
+            result.push(part);
+        }
+    }
+    (result, count)
 }
 pub fn input(ed: &Editor, editable: bool, area: Bounds, size: f32) -> Vec<Part> {
     Typeset::row(ed, &ed.root, &mut vec![], 1., editable).display(area, size, false)
@@ -386,7 +473,79 @@ pub fn output(s: &str, natural: bool, area: Bounds, size: f32) -> Vec<Part> {
             })
             .collect();
     }
+    result_value(&s, natural).display(area, size, true)
+}
+
+pub fn simplified(s: &str, natural: bool, factor: i64, area: Bounds, size: f32) -> Vec<Part> {
+    let mut t = Typeset::glyph(&format!("F={factor},"), 0.9);
+    t.pad(0.21);
+    t.push(result_value(&s.replace('-', "−"), natural));
+    t.display(area, size, true)
+}
+
+pub fn relation(s: &str, natural: bool, area: Bounds, size: f32) -> Vec<Part> {
+    let mut t = Typeset::default();
+    let mut begin = 0;
+    for (pos, ch) in s.char_indices() {
+        if matches!(ch, '<' | '≤' | '≠' | '=' | ';' | ',' | '>' | '≥') {
+            if pos > begin {
+                t.push(result_value(&s[begin..pos].replace('-', "−"), natural));
+            }
+            t.push(Typeset::glyph(&ch.to_string(), 1.));
+            begin = pos + ch.len_utf8();
+        }
+    }
+    if begin < s.len() {
+        t.push(result_value(&s[begin..].replace('-', "−"), natural));
+    }
+    t.display(area, size, true)
+}
+
+fn result_value(s: &str, natural: bool) -> Typeset {
     let mut result = Typeset::default();
+    // A complex answer is formatted for speech as separate real and imaginary
+    // terms. Keep the common bar over both terms on the textbook display.
+    if natural {
+        if let Some((r, t)) = s.split_once('∠') {
+            result.push(result_value(r, true));
+            result.push(Typeset::glyph("∠", 1.));
+            result.push(result_value(t, true));
+            return result;
+        }
+        if let Some(z) = s.strip_suffix('i') {
+            if let Some((at, sign)) = z
+                .char_indices()
+                .skip(1)
+                .find(|(_, c)| matches!(c, '+' | '−'))
+            {
+                let real = &z[..at];
+                let imag = &z[at + sign.len_utf8()..];
+                if let (Some((a, d)), Some((b, e))) = (real.split_once('/'), imag.split_once('/'))
+                    && d == e
+                    && !d.is_empty()
+                    && d.bytes().all(|c| c.is_ascii_digit())
+                    && !a.contains(' ')
+                    && !b.contains(' ')
+                {
+                    let coeff = if b == "1" { "" } else { b };
+                    return Typeset::fraction(
+                        result_term(&format!("{a}{sign}{coeff}i"), 0.84),
+                        result_term(d, 0.84),
+                        1.,
+                    );
+                }
+                result.push(result_value(real, true));
+                result.push(Typeset::glyph(&sign.to_string(), 1.));
+                if !imag.is_empty() {
+                    result.push(result_value(imag, true));
+                }
+            } else if !z.is_empty() {
+                result.push(result_value(z, true));
+            }
+            result.push(Typeset::glyph("i", 1.));
+            return result;
+        }
+    }
     if natural
         && let Some((a, b)) = s.split_once('/')
         && (!a.contains(['+', 'i', '∠', '=']) || a.starts_with('(') && a.ends_with(')'))
@@ -411,7 +570,7 @@ pub fn output(s: &str, natural: bool, area: Bounds, size: f32) -> Vec<Part> {
             1.,
         ))
     } else {
-        result.push(result_term(&s, 1.))
+        result.push(result_term(s, 1.))
     }
-    result.display(area, size, true)
+    result
 }

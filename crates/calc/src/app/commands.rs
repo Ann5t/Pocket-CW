@@ -107,6 +107,12 @@ impl Calculator {
                 &["1", "2", "3", "4", "5"],
                 p.contrast as usize,
             ),
+            options(
+                "语言",
+                "language",
+                &["English", "中文"],
+                usize::from(!p.english),
+            ),
             options("多行字体", "font", &["普通字体", "小字体"], p.font as usize),
             toggle("按键振动", "haptic", p.haptic),
             Item::new("黑白机身", Command::Theme).detail(if p.dark { "黑款" } else { "白款" }),
@@ -157,6 +163,7 @@ impl Calculator {
             "groups" => p.groups = i == 0,
             "contrast" => p.contrast = i as u8,
             "font" => p.font = i as u8,
+            "language" => p.english = i == 0,
             "haptic" => p.haptic = i == 0,
             _ => {}
         }
@@ -189,17 +196,22 @@ impl Calculator {
             self.ctx.ans = Value::default();
             self.ctx.vars.retain(|k, _| !VARS.contains(&k.as_str()));
         }
-        if i != 1 {
-            self.ctx.vars.retain(|k, _| VARS.contains(&k.as_str()));
-            self.ctx.defs = Default::default();
-            self.ctx.prefs = Prefs {
-                dark: prefs.dark,
-                contrast: if i == 0 { prefs.contrast } else { 2 },
-                ..Prefs::default()
-            };
-            self.data = Data::default();
-            self.manual = false;
+        if i == 1 {
+            self.menus.clear();
+            return;
         }
+        self.ctx.vars.retain(|k, _| VARS.contains(&k.as_str()));
+        self.ctx.defs = Default::default();
+        self.ctx.prefs = Prefs {
+            dark: prefs.dark,
+            contrast: prefs.contrast,
+            english: prefs.english,
+            ..Prefs::default()
+        };
+        self.grid = None;
+        self.data = Data::default();
+        self.manual = false;
+        self.verify = false;
         self.change(0);
         self.home()
     }
@@ -264,6 +276,19 @@ impl Calculator {
             ));
             items.push(Item::open(label, sub));
         }
+        if self.data.solving {
+            items.push(commands("方程", &["="]));
+        }
+        let supported = |label: &str, tags: &[&str]| {
+            commands(
+                label,
+                &tags
+                    .iter()
+                    .copied()
+                    .filter(|t| self.available(t))
+                    .collect::<Vec<_>>(),
+            )
+        };
         let mut analysis = vec!["diff", "integral", "sum", "÷R"];
         if self.manual && self.mode == 0 {
             analysis.push("Simp")
@@ -275,10 +300,10 @@ impl Calculator {
             Item::insert(t.clone(), &t)
         }));
         items.extend([
-            commands("函数与分析", &analysis),
-            commands("概率", &["%", "!", "nPr", "nCr", "Ran#", "RanInt#("]),
+            supported("函数与分析", &analysis),
+            supported("概率", &["%", "!", "nPr", "nCr", "Ran#", "RanInt#("]),
             commands("数值计算", &["abs", "Rnd(", "Int(", "Intg("]),
-            commands(
+            supported(
                 "角度/坐标转换/六十进制",
                 &["°D", "ʳ", "ᵍ", "Pol(", "Rec(", "°"],
             ),
@@ -334,7 +359,7 @@ impl Calculator {
             commands(
                 "其他",
                 &[
-                    "Ans", "π", "e", "√(", "root", "pow", "²", "⁻¹", "exp", "(-)", ",", "=",
+                    "Ans", "π", "e", "sqrt", "root", "⁻¹", "²", "pow", "(-)", ",", "(", ")",
                 ],
             ),
         ]);
@@ -357,7 +382,9 @@ impl Calculator {
                 ))
             }
         }
-        if self.prompt.is_none() {
+        if self.prompt.is_none()
+            && (matches!(self.mode, 0 | 1 | 3 | 4 | 7 | 9 | 10) || self.data.solving)
+        {
             for i in 0..=1 {
                 items.push(Item::new(
                     if i == 0 { "定义f(x)" } else { "定义g(x)" },
@@ -365,14 +392,16 @@ impl Calculator {
                 ))
             }
         }
-        self.menu(if only { "定义f(x)/g(x)" } else { "函数" }, items);
+        if self.mode != 8 && !items.is_empty() {
+            self.menu(if only { "定义f(x)/g(x)" } else { "函数" }, items);
+        }
     }
     pub(super) fn variables(&mut self) {
         let entries = VARS
             .iter()
             .enumerate()
             .map(|(i, &v)| {
-                let val = self.ctx.get(v).and_then(|v| v.real()).unwrap_or(ZERO);
+                let val = self.ctx.get(v).unwrap_or_default();
                 let tag = if self.mode == 8 {
                     format!("var:{v}")
                 } else {
@@ -386,14 +415,18 @@ impl Calculator {
                         Item::new("编辑", Command::Ask(Request::Variable(i))),
                     ],
                 )
-                .detail(decimal(
-                    val,
-                    &Prefs {
-                        precision: Precision::Norm1,
-                        ..self.ctx.prefs
-                    },
-                    None,
-                ))
+                .detail(
+                    format::value(
+                        &val,
+                        &Prefs {
+                            precision: Precision::Norm1,
+                            eng: false,
+                            ..self.ctx.prefs
+                        },
+                        Mode::Decimal,
+                    )
+                    .unwrap_or_else(String::from),
+                )
             })
             .collect();
         self.menu("变量", entries)
@@ -408,7 +441,14 @@ impl Calculator {
             Request::Variable(i) => (format!("{} =", VARS[i]), vec![]),
             Request::Formula => ("填充公式".into(), editor::tokens("=")),
             Request::ValueRange => ("填充值".into(), vec![]),
-            Request::CopyRange => ("范围，如 A1:A5".into(), vec![]),
+            Request::CopyRange | Request::EditRange | Request::ApplyRange => {
+                let g = self.grid.as_ref().ok_or(DIM)?;
+                let name = self.cell_name(g.r, g.c);
+                (
+                    "范围".into(),
+                    crate::sheet::chars(&format!("{name}:{name}")),
+                )
+            }
             Request::Jump => ("前往单元格".into(), vec![]),
         };
         self.menus.clear();
@@ -430,15 +470,20 @@ impl Calculator {
         let req = self.prompt.as_ref().unwrap().request.clone();
         let row = self.ed.root.clone();
         match req {
-            Request::Define(i) => self.ctx.define(i, row)?,
+            Request::Define(i) => {
+                self.ctx.define(i, row)?;
+                self.update_column(i);
+            }
             Request::Variable(i) => {
-                let v = self.context().scalar(&row)?;
-                self.ctx.set(VARS[i], v)
+                let v = self.context().calculate(&row)?.z()?;
+                self.ctx.set(VARS[i], v);
+                self.cancel_prompt();
+                self.variables();
+                self.menus.last_mut().unwrap().index = i;
             }
             _ => return self.sheet_prompt(req, row),
         }
         self.cancel_prompt();
-        self.refresh();
         Ok(())
     }
     pub(super) fn format_menu(&mut self) -> Result<()> {
@@ -473,7 +518,10 @@ impl Calculator {
                 add("假分数", Mode::Improper);
                 add("带分数", Mode::Mixed)
             }
-            add("工程记数法", Mode::Eng(0));
+            add(
+                "工程记数法",
+                Mode::Eng(if self.ctx.prefs.eng { -1 } else { 0 }),
+            );
             if x.abs() < d(10000000) {
                 add("六十进制", Mode::Dms)
             }
@@ -510,7 +558,7 @@ impl Calculator {
         if self.pages.is_none() && self.grid.is_some() {
             items.push(Item::new("撤消", Command::Undo))
         }
-        if self.grid.is_none() && self.prompt.is_none() {
+        if matches!(self.mode, 0 | 7 | 8) && self.grid.is_none() && self.prompt.is_none() {
             let history = self
                 .history
                 .iter()
@@ -555,18 +603,19 @@ impl Calculator {
             Command::Ask(req) => return self.ask(req),
             Command::Assign(j) => {
                 let value = if let Some(p) = &self.pages {
-                    p.lines[p.index].value.as_ref().ok_or(MATH)?.real()?
-                } else if let Some(x) = self.current_cell() {
-                    x
+                    p.lines[p.index].value.as_ref().ok_or(MATH)?.z()?
+                } else if self.grid.is_some() {
+                    Z::from(self.current_cell().ok_or("无可用数据")?)
+                } else if let Some(v) = self.selected_element() {
+                    Z::from(v)
                 } else if let Some(r) = &self.answer {
-                    r.output.value.real()?
+                    r.output.value.z()?
                 } else if !self.ed.empty() {
-                    self.context().scalar(&self.ed.root)?
+                    self.context().calculate(&self.ed.root)?.z()?
                 } else {
-                    self.ctx.ans.real()?
+                    self.ctx.ans.z()?
                 };
                 self.ctx.set(VARS[j], value);
-                self.refresh();
             }
             Command::Pref(key, value) => {
                 self.set_pref(key, value);
@@ -577,7 +626,14 @@ impl Calculator {
                 return Ok(());
             }
             Command::Format(mode) => {
-                if let Some(a) = &mut self.answer {
+                if let Some(p) = self.pages.as_mut() {
+                    let line = &mut p.lines[p.index];
+                    line.text = Some(format::value(
+                        line.value.as_ref().ok_or(MATH)?,
+                        &self.ctx.prefs,
+                        mode,
+                    )?);
+                } else if let Some(a) = &mut self.answer {
                     format::value(&a.output.value, &self.ctx.prefs, mode)?;
                     a.mode = mode;
                 }
@@ -598,6 +654,10 @@ impl Calculator {
             }
             Command::ToggleVerify => {
                 self.verify = !self.verify;
+                if self.mode == 4 {
+                    self.refresh();
+                }
+                self.history.clear();
                 self.clear()
             }
             Command::Manual(b) => self.manual = b,

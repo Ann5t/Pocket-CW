@@ -52,6 +52,7 @@ pub fn summarize(rows: &[Vec<D>], pair: bool, freq: bool) -> Result<Values> {
     let a = samples(rows, pair, freq)?;
     let n = total(&a, |_| ONE);
     let mut out = vec![];
+    let mut extremes = vec![];
     for name in if pair { &["x", "y"][..] } else { &["x"][..] } {
         let col = |t: &Sample| if *name == "x" { t.x } else { t.y };
         let sum = total(&a, col);
@@ -82,7 +83,8 @@ pub fn summarize(rows: &[Vec<D>], pair: bool, freq: bool) -> Result<Values> {
         if *name == "x" {
             out.push(("n".into(), n))
         }
-        out.push((format!("min({name})"), col(&sorted[0])));
+        let tail = if pair { &mut extremes } else { &mut out };
+        tail.push((format!("min({name})"), col(&sorted[0])));
         if !pair {
             // Query weighted order statistics without expanding frequencies.
             let item = |mut idx: i64| -> Result<D> {
@@ -100,13 +102,13 @@ pub fn summarize(rows: &[Vec<D>], pair: bool, freq: bool) -> Result<Values> {
             };
             let size = n.to_i64().ok_or(MATH)?;
             let h = (size / 2).max(1);
-            out.extend([
+            tail.extend([
                 ("Q1".into(), median(0, h)?),
                 ("Med".into(), median(0, size)?),
                 ("Q3".into(), median(size - h, h)?),
             ]);
         }
-        out.push((format!("max({name})"), col(&sorted[sorted.len() - 1])));
+        tail.push((format!("max({name})"), col(&sorted[sorted.len() - 1])));
     }
     if pair {
         out.extend([
@@ -114,7 +116,8 @@ pub fn summarize(rows: &[Vec<D>], pair: bool, freq: bool) -> Result<Values> {
             ("Σx³".into(), total(&a, |s| s.x * s.x * s.x)),
             ("Σx²y".into(), total(&a, |s| s.x * s.x * s.y)),
             ("Σx⁴".into(), total(&a, |s| s.x * s.x * s.x * s.x)),
-        ])
+        ]);
+        out.extend(extremes)
     }
     for (_, v) in &out {
         finite(*v)?;

@@ -1,0 +1,153 @@
+# Name | keys | expected number | next keys | expected number ...
+# A new calculator starts each line. Enter all digits individually. See docs/COMPATIBILITY.md.
+# CODATA
+Ch|▤ ▲ ▲ ▲ ▲ OK OK OK EXE|6.62607015e-34
+Cℏ|▤ ▲ ▲ ▲ ▲ OK OK ▼ OK EXE|1.054571818e-34
+Cc|▤ ▲ ▲ ▲ ▲ OK OK ▼ ▼ OK EXE|299792458
+Cε₀|▤ ▲ ▲ ▲ ▲ OK OK ▼ ▼ ▼ OK EXE|8.854187813e-12
+Cμ₀|▤ ▲ ▲ ▲ ▲ OK OK ▼ ▼ ▼ ▼ OK EXE|0.000001256637062
+CZ₀|▤ ▲ ▲ ▲ ▲ OK OK ▲ ▲ ▲ ▲ OK EXE|376.7303137
+CG|▤ ▲ ▲ ▲ ▲ OK OK ▲ ▲ ▲ OK EXE|6.6743e-11
+ClP|▤ ▲ ▲ ▲ ▲ OK OK ▲ ▲ OK EXE|1.616255e-35
+CtP|▤ ▲ ▲ ▲ ▲ OK OK ▲ OK EXE|5.391247e-44
+CμN|▤ ▲ ▲ ▲ ▲ OK ▼ OK OK EXE|5.050783746e-27
+CμB|▤ ▲ ▲ ▲ ▲ OK ▼ OK ▼ OK EXE|9.274010078e-24
+Ce|▤ ▲ ▲ ▲ ▲ OK ▼ OK ▼ ▼ OK EXE|1.602176634e-19
+CΦ₀|▤ ▲ ▲ ▲ ▲ OK ▼ OK ▼ ▼ ▼ OK EXE|2.067833848e-15
+CG₀|▤ ▲ ▲ ▲ ▲ OK ▼ OK ▲ ▲ ▲ OK EXE|0.0000774809173
+CKJ|▤ ▲ ▲ ▲ ▲ OK ▼ OK ▲ ▲ OK EXE|483597848400000
+CRK|▤ ▲ ▲ ▲ ▲ OK ▼ OK ▲ OK EXE|25812.80746
+Cmp|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK OK EXE|1.672621924e-27
+Cmn|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ OK EXE|1.674927498e-27
+Cme|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ OK EXE|9.109383702e-31
+Cmμ|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ ▼ OK EXE|1.883531627e-28
+Ca₀|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ ▼ ▼ OK EXE|5.291772109e-11
+Cα|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ ▼ ▼ ▼ OK EXE|0.007297352569
+Cre|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ ▼ ▼ ▼ ▼ OK EXE|2.817940326e-15
+CλC|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ ▼ ▼ ▼ ▼ ▼ OK EXE|2.426310239e-12
+Cγp|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ ▼ ▼ ▼ ▼ ▼ ▼ OK EXE|267522187.4
+CλCp|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ ▲ ▲ ▲ ▲ ▲ ▲ ▲ OK EXE|1.321409855e-15
+CλCn|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ ▲ ▲ ▲ ▲ ▲ ▲ OK EXE|1.319590906e-15
+CR∞|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ ▲ ▲ ▲ ▲ ▲ OK EXE|10973731.57
+Cμp|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ ▲ ▲ ▲ ▲ OK EXE|1.410606797e-26
+Cμe|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ ▲ ▲ ▲ OK EXE|-9.284764704e-24
+Cμn|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ ▲ ▲ OK EXE|-9.6623651e-27
+Cμμ|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ ▲ OK EXE|-4.4904483e-26
+Cmτ|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ OK ▲ OK EXE|3.16754e-27
+Cmu|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK OK EXE|1.660539067e-27
+CF|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▼ OK EXE|96485.33212
+CNA|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▼ ▼ OK EXE|6.02214076e+23
+Ck|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▼ ▼ ▼ OK EXE|1.380649e-23
+CVm|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▼ ▼ ▼ ▼ OK EXE|0.02241396955
+CR|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▲ ▲ ▲ ▲ OK EXE|8.314462618
+Cc₁|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▲ ▲ ▲ OK EXE|3.741771852e-16
+Cc₂|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▲ ▲ OK EXE|0.01438776878
+Cσ|▤ ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▲ OK EXE|5.670374419e-8
+Cgn|▤ ▲ ▲ ▲ ▲ OK ▲ ▲ OK OK EXE|9.80665
+Catm|▤ ▲ ▲ ▲ ▲ OK ▲ ▲ OK ▼ OK EXE|101325
+CRK-90|▤ ▲ ▲ ▲ ▲ OK ▲ ▲ OK ▼ ▼ OK EXE|25812.807
+CKJ-90|▤ ▲ ▲ ▲ ▲ OK ▲ ▲ OK ▲ OK EXE|483597900000000
+Ct|▤ ▲ ▲ ▲ ▲ OK ▲ OK OK EXE|273.15
+# units20
+Uin↔cm|123 ▤ ▲ ▲ ▲ OK OK OK EXE|312.42|▤ ▲ ▲ ▲ OK OK ▼ OK EXE|123
+Uft↔m|123 ▤ ▲ ▲ ▲ OK OK ▼ ▼ OK EXE|37.4904|▤ ▲ ▲ ▲ OK OK ▼ ▼ ▼ OK EXE|123
+Uyd↔m|123 ▤ ▲ ▲ ▲ OK OK ▼ ▼ ▼ ▼ OK EXE|112.4712|▤ ▲ ▲ ▲ OK OK ▼ ▼ ▼ ▼ ▼ OK EXE|123
+Umile↔km|123 ▤ ▲ ▲ ▲ OK OK ▼ ▼ ▼ ▼ ▼ ▼ OK EXE|197.949312|▤ ▲ ▲ ▲ OK OK ▲ ▲ ▲ ▲ ▲ OK EXE|123
+Un_mile↔m|123 ▤ ▲ ▲ ▲ OK OK ▲ ▲ ▲ ▲ OK EXE|227796|▤ ▲ ▲ ▲ OK OK ▲ ▲ ▲ OK EXE|123
+Upc↔km|123 ▤ ▲ ▲ ▲ OK OK ▲ ▲ OK EXE|3795383425000000|▤ ▲ ▲ ▲ OK OK ▲ OK EXE|123
+Uacre↔m²|123 ▤ ▲ ▲ ▲ OK ▼ OK OK EXE|497763.34|▤ ▲ ▲ ▲ OK ▼ OK ▼ OK EXE|123
+UgalUS↔L|123 ▤ ▲ ▲ ▲ OK ▼ ▼ OK OK EXE|465.6056494|▤ ▲ ▲ ▲ OK ▼ ▼ OK ▼ OK EXE|123
+UgalUK↔L|123 ▤ ▲ ▲ ▲ OK ▼ ▼ OK ▼ ▼ OK EXE|559.16907|▤ ▲ ▲ ▲ OK ▼ ▼ OK ▲ OK EXE|123
+Uoz↔g|123 ▤ ▲ ▲ ▲ OK ▼ ▼ ▼ OK OK EXE|3486.991344|▤ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▼ OK EXE|123
+Ulb↔kg|123 ▤ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▼ ▼ OK EXE|55.79186151|▤ ▲ ▲ ▲ OK ▼ ▼ ▼ OK ▲ OK EXE|123
+Ukm/h↔m/s|123 ▤ ▲ ▲ ▲ OK ▼ ▼ ▼ ▼ OK OK EXE|34.16666667|▤ ▲ ▲ ▲ OK ▼ ▼ ▼ ▼ OK ▼ OK EXE|123
+Uatm↔Pa|123 ▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK OK EXE|12462975|▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK ▼ OK EXE|123
+UmmHg↔Pa|123 ▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK ▼ ▼ OK EXE|16398.65365|▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ OK EXE|123
+Ukgf/cm²↔Pa|123 ▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK ▼ ▼ ▼ ▼ OK EXE|12062179.5|▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK ▲ ▲ ▲ OK EXE|123
+Ulbf/in²↔kPa|123 ▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK ▲ ▲ OK EXE|848.0551471|▤ ▲ ▲ ▲ OK ▲ ▲ ▲ ▲ OK ▲ OK EXE|123
+Ukgf·m↔J|123 ▤ ▲ ▲ ▲ OK ▲ ▲ ▲ OK OK EXE|1206.21795|▤ ▲ ▲ ▲ OK ▲ ▲ ▲ OK ▼ OK EXE|123
+UJ↔cal₁₅|123 ▤ ▲ ▲ ▲ OK ▲ ▲ ▲ OK ▼ ▼ OK EXE|29.38506379|▤ ▲ ▲ ▲ OK ▲ ▲ ▲ OK ▲ OK EXE|123
+Uhp↔kW|123 ▤ ▲ ▲ ▲ OK ▲ ▲ OK OK EXE|91.7210842|▤ ▲ ▲ ▲ OK ▲ ▲ OK ▼ OK EXE|123
+U°F↔°C|123 ▤ ▲ ▲ ▲ OK ▲ OK OK EXE|50.55555556|▤ ▲ ▲ ▲ OK ▲ OK ▼ OK EXE|123
+# engineering
+E0|1 ▤ ▼ ▼ ▼ ▼ ▼ OK OK EXE|1e-15
+E1|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▼ OK EXE|1e-12
+E2|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▼ ▼ OK EXE|1e-9
+E3|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▼ ▼ ▼ OK EXE|0.000001
+E4|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▼ ▼ ▼ ▼ OK EXE|0.001
+E5|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▼ ▼ ▼ ▼ ▼ OK EXE|1000
+E6|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▲ ▲ ▲ ▲ ▲ OK EXE|1000000
+E7|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▲ ▲ ▲ ▲ OK EXE|1000000000
+E8|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▲ ▲ ▲ OK EXE|1000000000000
+E9|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▲ ▲ OK EXE|1000000000000000
+E10|1 ▤ ▼ ▼ ▼ ▼ ▼ OK ▲ OK EXE|1000000000000000000
+# dist36
+b0|⌂ ▶ ▶ OK OK ▼ OK 0 EXE 5 EXE 0.5 EXE OK|0.03125
+c1|⌂ ▶ ▶ OK ▼ OK ▼ OK 0 EXE 5 EXE 0.5 EXE OK|0.03125
+b2|⌂ ▶ ▶ OK OK ▼ OK 3 EXE 6 EXE 0.1 EXE OK|0.01458
+c3|⌂ ▶ ▶ OK ▼ OK ▼ OK 3 EXE 6 EXE 0.1 EXE OK|0.99873
+b4|⌂ ▶ ▶ OK OK ▼ OK 4 EXE 9 EXE 0.23 EXE OK|0.09544111735
+c5|⌂ ▶ ▶ OK ▼ OK ▼ OK 4 EXE 9 EXE 0.23 EXE OK|0.9650318095
+b6|⌂ ▶ ▶ OK OK ▼ OK 10 EXE 10 EXE 0.8 EXE OK|0.1073741824
+c7|⌂ ▶ ▶ OK ▼ OK ▼ OK 10 EXE 10 EXE 0.8 EXE OK|1
+b8|⌂ ▶ ▶ OK OK ▼ OK 30 EXE 90 EXE 0.4 EXE OK|0.03792936994
+c9|⌂ ▶ ▶ OK ▼ OK ▼ OK 30 EXE 90 EXE 0.4 EXE OK|0.1176377606
+b10|⌂ ▶ ▶ OK OK ▼ OK 14 EXE 100 EXE 0.2 EXE OK|0.03353148398
+c11|⌂ ▶ ▶ OK ▼ OK ▼ OK 14 EXE 100 EXE 0.2 EXE OK|0.08044372114
+p12|⌂ ▶ ▶ OK ▲ ▲ OK ▼ OK 0 EXE 1 EXE OK|0.3678794412
+q13|⌂ ▶ ▶ OK ▲ OK ▼ OK 0 EXE 1 EXE OK|0.3678794412
+p14|⌂ ▶ ▶ OK ▲ ▲ OK ▼ OK 1 EXE 1 EXE OK|0.3678794412
+q15|⌂ ▶ ▶ OK ▲ OK ▼ OK 1 EXE 1 EXE OK|0.7357588823
+p16|⌂ ▶ ▶ OK ▲ ▲ OK ▼ OK 5 EXE 3.5 EXE OK|0.1321685998
+q17|⌂ ▶ ▶ OK ▲ OK ▼ OK 5 EXE 3.5 EXE OK|0.8576135531
+p18|⌂ ▶ ▶ OK ▲ ▲ OK ▼ OK 40 EXE 60 EXE OK|0.001434617199
+q19|⌂ ▶ ▶ OK ▲ OK ▼ OK 40 EXE 60 EXE OK|0.003982809502
+p20|⌂ ▶ ▶ OK ▲ ▲ OK ▼ OK 80 EXE 91 EXE OK|0.02227336377
+q21|⌂ ▶ ▶ OK ▲ OK ▼ OK 80 EXE 91 EXE OK|0.1345576796
+p22|⌂ ▶ ▶ OK ▲ ▲ OK ▼ OK 120 EXE 130 EXE OK|0.02452030016
+q23|⌂ ▶ ▶ OK ▲ OK ▼ OK 120 EXE 130 EXE OK|0.2035921097
+n24|⌂ ▶ ▶ OK ▼ ▼ OK 36 EXE 35 EXE 2 EXE OK|0.1760326634
+n25|⌂ ▶ ▶ OK ▼ ▼ OK (−) 1 EXE 0 EXE 1 EXE OK|0.2419707245
+n26|⌂ ▶ ▶ OK ▼ ▼ OK 3 EXE 3 EXE 0.5 EXE OK|0.7978845608
+n27|⌂ ▶ ▶ OK ▼ ▼ OK (−) 3 EXE (−) 2 EXE 0.8 EXE OK|0.2283113567
+a28|⌂ ▶ ▶ OK ▼ ▼ ▼ OK (−) 1 EXE 1 EXE 0 EXE 1 EXE OK|0.6826894921
+a29|⌂ ▶ ▶ OK ▼ ▼ ▼ OK 9 EXE 10 EXE 0 EXE 1 EXE OK|1.128512207e-19
+a30|⌂ ▶ ▶ OK ▼ ▼ ▼ OK (−) 2 EXE 5 EXE 1 EXE 2 EXE OK|0.9104426668
+a31|⌂ ▶ ▶ OK ▼ ▼ ▼ OK (−) 1 EXE 0 EXE 0 EXE 1 EXE OK|0.3413447461
+i32|⌂ ▶ ▶ OK ▲ ▲ ▲ OK 0.5 EXE 4 EXE 3 EXE OK|4
+i33|⌂ ▶ ▶ OK ▲ ▲ ▲ OK 0.975 EXE 0 EXE 1 EXE OK|1.959963985
+i34|⌂ ▶ ▶ OK ▲ ▲ ▲ OK 0.001 EXE 2 EXE 4 EXE OK|-10.36092922
+i35|⌂ ▶ ▶ OK ▲ ▲ ▲ OK 0.8 EXE 15 EXE 3 EXE OK|17.5248637
+# reg7
+reg0|⌂ ▶ OK ▼ OK 1 EXE 2 EXE 3 EXE 4 EXE ⇧ ▲ ▶ 3 EXE 5 EXE 7 EXE 9 EXE OK ▼ ▼ OK OK 5 ▤ OK ▲ OK ▲ ▲ OK EXE|11|AC 11 ▤ OK ▲ OK ▲ OK EXE|5
+reg1|⌂ ▶ OK ▼ OK 1 EXE 2 EXE 3 EXE 4 EXE ⇧ ▲ ▶ 4 EXE 9 EXE 16 EXE 25 EXE OK ▼ ▼ OK ▼ OK 5 ▤ OK ▲ OK ▲ ▲ ▲ OK EXE|36|AC 36 ▤ OK ▲ OK ▲ ▲ OK EXE|5
+reg2|⌂ ▶ OK ▼ OK 1 EXE 2 EXE 4 EXE 8 EXE ⇧ ▲ ▶ 1 EXE 3 EXE 5 EXE 7 EXE OK ▼ ▼ OK ▼ ▼ OK 16 ▤ OK ▲ OK ▲ ▲ OK EXE|9|AC 9 ▤ OK ▲ OK ▲ OK EXE|16
+reg3|⌂ ▶ OK ▼ OK 0 EXE 1 EXE 2 EXE 3 EXE ⇧ ▲ ▶ 1 EXE 2 EXE 4 EXE 8 EXE OK ▼ ▼ OK ▼ ▼ ▼ OK 4 ▤ OK ▲ OK ▲ ▲ OK EXE|16|AC 16 ▤ OK ▲ OK ▲ OK EXE|4
+reg4|⌂ ▶ OK ▼ OK 0 EXE 1 EXE 2 EXE 3 EXE ⇧ ▲ ▶ 3 EXE 9 EXE 27 EXE 81 EXE OK ▼ ▼ OK ▼ ▼ ▼ ▼ OK 4 ▤ OK ▲ OK ▲ ▲ OK EXE|243|AC 243 ▤ OK ▲ OK ▲ OK EXE|4
+reg5|⌂ ▶ OK ▼ OK 1 EXE 2 EXE 3 EXE 4 EXE ⇧ ▲ ▶ 2 EXE 8 EXE 18 EXE 32 EXE OK ▼ ▼ OK ▼ ▼ ▼ ▼ ▼ OK 5 ▤ OK ▲ OK ▲ ▲ OK EXE|50|AC 50 ▤ OK ▲ OK ▲ OK EXE|5
+reg6|⌂ ▶ OK ▼ OK 1 EXE 2 EXE 4 EXE 8 EXE ⇧ ▲ ▶ 18 EXE 10 EXE 6 EXE 4 EXE OK ▼ ▼ OK ▼ ▼ ▼ ▼ ▼ ▼ OK 16 ▤ OK ▲ OK ▲ ▲ OK EXE|3|AC 3 ▤ OK ▲ OK ▲ OK EXE|16
+# pow24
+N0|6 ÷ 2 ×10ⁿ 1 EXE|30|AC 6 ÷ 2 × 10 □ⁿ 1 EXE|30|AC ( 6 ÷ 2 ) ×10ⁿ 1 EXE|30|AC 6 ÷ ( 2 ×10ⁿ 1 ▶ ) EXE|0.3
+N1|6 ÷ 2 ×10ⁿ 3 EXE|3000|AC 6 ÷ 2 × 10 □ⁿ 3 EXE|3000|AC ( 6 ÷ 2 ) ×10ⁿ 3 EXE|3000|AC 6 ÷ ( 2 ×10ⁿ 3 ▶ ) EXE|0.003
+N2|6 ÷ 2 ×10ⁿ (−) 2 EXE|0.03|AC 6 ÷ 2 × 10 □ⁿ (−) 2 EXE|0.03|AC ( 6 ÷ 2 ) ×10ⁿ (−) 2 EXE|0.03|AC 6 ÷ ( 2 ×10ⁿ (−) 2 ▶ ) EXE|300
+N3|6 ÷ 2 ×10ⁿ (−) 3 EXE|0.003|AC 6 ÷ 2 × 10 □ⁿ (−) 3 EXE|0.003|AC ( 6 ÷ 2 ) ×10ⁿ (−) 3 EXE|0.003|AC 6 ÷ ( 2 ×10ⁿ (−) 3 ▶ ) EXE|3000
+N4|5 ÷ 4 ×10ⁿ 1 EXE|12.5|AC 5 ÷ 4 × 10 □ⁿ 1 EXE|12.5|AC ( 5 ÷ 4 ) ×10ⁿ 1 EXE|12.5|AC 5 ÷ ( 4 ×10ⁿ 1 ▶ ) EXE|0.125
+N5|5 ÷ 4 ×10ⁿ 3 EXE|1250|AC 5 ÷ 4 × 10 □ⁿ 3 EXE|1250|AC ( 5 ÷ 4 ) ×10ⁿ 3 EXE|1250|AC 5 ÷ ( 4 ×10ⁿ 3 ▶ ) EXE|0.00125
+N6|5 ÷ 4 ×10ⁿ (−) 2 EXE|0.0125|AC 5 ÷ 4 × 10 □ⁿ (−) 2 EXE|0.0125|AC ( 5 ÷ 4 ) ×10ⁿ (−) 2 EXE|0.0125|AC 5 ÷ ( 4 ×10ⁿ (−) 2 ▶ ) EXE|125
+N7|5 ÷ 4 ×10ⁿ (−) 3 EXE|0.00125|AC 5 ÷ 4 × 10 □ⁿ (−) 3 EXE|0.00125|AC ( 5 ÷ 4 ) ×10ⁿ (−) 3 EXE|0.00125|AC 5 ÷ ( 4 ×10ⁿ (−) 3 ▶ ) EXE|1250
+N8|1 ÷ 10 ×10ⁿ 1 EXE|1|AC 1 ÷ 10 × 10 □ⁿ 1 EXE|1|AC ( 1 ÷ 10 ) ×10ⁿ 1 EXE|1|AC 1 ÷ ( 10 ×10ⁿ 1 ▶ ) EXE|0.01
+N9|1 ÷ 10 ×10ⁿ 3 EXE|100|AC 1 ÷ 10 × 10 □ⁿ 3 EXE|100|AC ( 1 ÷ 10 ) ×10ⁿ 3 EXE|100|AC 1 ÷ ( 10 ×10ⁿ 3 ▶ ) EXE|0.0001
+N10|1 ÷ 10 ×10ⁿ (−) 2 EXE|0.001|AC 1 ÷ 10 × 10 □ⁿ (−) 2 EXE|0.001|AC ( 1 ÷ 10 ) ×10ⁿ (−) 2 EXE|0.001|AC 1 ÷ ( 10 ×10ⁿ (−) 2 ▶ ) EXE|10
+N11|1 ÷ 10 ×10ⁿ (−) 3 EXE|0.0001|AC 1 ÷ 10 × 10 □ⁿ (−) 3 EXE|0.0001|AC ( 1 ÷ 10 ) ×10ⁿ (−) 3 EXE|0.0001|AC 1 ÷ ( 10 ×10ⁿ (−) 3 ▶ ) EXE|100
+N12|2 ÷ 3 ×10ⁿ 1 EXE|6.666666667|AC 2 ÷ 3 × 10 □ⁿ 1 EXE|6.666666667|AC ( 2 ÷ 3 ) ×10ⁿ 1 EXE|6.666666667|AC 2 ÷ ( 3 ×10ⁿ 1 ▶ ) EXE|0.06666666667
+N13|2 ÷ 3 ×10ⁿ 3 EXE|666.6666667|AC 2 ÷ 3 × 10 □ⁿ 3 EXE|666.6666667|AC ( 2 ÷ 3 ) ×10ⁿ 3 EXE|666.6666667|AC 2 ÷ ( 3 ×10ⁿ 3 ▶ ) EXE|0.0006666666667
+N14|2 ÷ 3 ×10ⁿ (−) 2 EXE|0.006666666667|AC 2 ÷ 3 × 10 □ⁿ (−) 2 EXE|0.006666666667|AC ( 2 ÷ 3 ) ×10ⁿ (−) 2 EXE|0.006666666667|AC 2 ÷ ( 3 ×10ⁿ (−) 2 ▶ ) EXE|66.66666667
+N15|2 ÷ 3 ×10ⁿ (−) 3 EXE|0.0006666666667|AC 2 ÷ 3 × 10 □ⁿ (−) 3 EXE|0.0006666666667|AC ( 2 ÷ 3 ) ×10ⁿ (−) 3 EXE|0.0006666666667|AC 2 ÷ ( 3 ×10ⁿ (−) 3 ▶ ) EXE|666.6666667
+N16|32 ÷ 4 ×10ⁿ 1 EXE|80|AC 32 ÷ 4 × 10 □ⁿ 1 EXE|80|AC ( 32 ÷ 4 ) ×10ⁿ 1 EXE|80|AC 32 ÷ ( 4 ×10ⁿ 1 ▶ ) EXE|0.8
+N17|32 ÷ 4 ×10ⁿ 3 EXE|8000|AC 32 ÷ 4 × 10 □ⁿ 3 EXE|8000|AC ( 32 ÷ 4 ) ×10ⁿ 3 EXE|8000|AC 32 ÷ ( 4 ×10ⁿ 3 ▶ ) EXE|0.008
+N18|32 ÷ 4 ×10ⁿ (−) 2 EXE|0.08|AC 32 ÷ 4 × 10 □ⁿ (−) 2 EXE|0.08|AC ( 32 ÷ 4 ) ×10ⁿ (−) 2 EXE|0.08|AC 32 ÷ ( 4 ×10ⁿ (−) 2 ▶ ) EXE|800
+N19|32 ÷ 4 ×10ⁿ (−) 3 EXE|0.008|AC 32 ÷ 4 × 10 □ⁿ (−) 3 EXE|0.008|AC ( 32 ÷ 4 ) ×10ⁿ (−) 3 EXE|0.008|AC 32 ÷ ( 4 ×10ⁿ (−) 3 ▶ ) EXE|8000
+N20|18 ÷ 5 ×10ⁿ 1 EXE|36|AC 18 ÷ 5 × 10 □ⁿ 1 EXE|36|AC ( 18 ÷ 5 ) ×10ⁿ 1 EXE|36|AC 18 ÷ ( 5 ×10ⁿ 1 ▶ ) EXE|0.36
+N21|18 ÷ 5 ×10ⁿ 3 EXE|3600|AC 18 ÷ 5 × 10 □ⁿ 3 EXE|3600|AC ( 18 ÷ 5 ) ×10ⁿ 3 EXE|3600|AC 18 ÷ ( 5 ×10ⁿ 3 ▶ ) EXE|0.0036
+N22|18 ÷ 5 ×10ⁿ (−) 2 EXE|0.036|AC 18 ÷ 5 × 10 □ⁿ (−) 2 EXE|0.036|AC ( 18 ÷ 5 ) ×10ⁿ (−) 2 EXE|0.036|AC 18 ÷ ( 5 ×10ⁿ (−) 2 ▶ ) EXE|360
+N23|18 ÷ 5 ×10ⁿ (−) 3 EXE|0.0036|AC 18 ÷ 5 × 10 □ⁿ (−) 3 EXE|0.0036|AC ( 18 ÷ 5 ) ×10ⁿ (−) 3 EXE|0.0036|AC 18 ÷ ( 5 ×10ⁿ (−) 3 ▶ ) EXE|3600

@@ -39,6 +39,7 @@ pub struct Prefs {
     pub groups: bool,
     pub contrast: u8,
     pub font: u8,
+    pub english: bool,
     pub haptic: bool,
     pub dark: bool,
 }
@@ -55,6 +56,7 @@ impl Default for Prefs {
             groups: false,
             contrast: 2,
             font: 0,
+            english: false,
             haptic: true,
             dark: false,
         }
@@ -68,6 +70,7 @@ pub enum Mode {
     Mixed,
     Improper,
     Eng(i8),
+    EngFixed(i8),
     Dms,
     Factor,
     Polar,
@@ -166,6 +169,15 @@ pub fn decimal(x: D, p: &Prefs, eng: Option<i8>) -> String {
     let ee = e.div_euclid(3) * 3;
     if let Some(offset) = eng {
         let exponent = ee + (offset as i32) * 3;
+        if p.eng {
+            let mantissa = as_string(v, e - exponent, None, p);
+            if exponent == 0 {
+                return mantissa;
+            }
+            if let Some((prefix, _)) = PREFIXES.iter().find(|(_, n)| *n == exponent) {
+                return format!("{mantissa}{prefix}");
+            }
+        }
         return format!(
             "{}×10{}",
             as_string(v, e - exponent, None, p),
@@ -290,7 +302,7 @@ fn radical(x: D) -> Option<Term> {
         i += 1;
     }
     let g = gcd(k, b);
-    if n > 1 && n <= 9999 && k / g < 1000 && b / g < 1000 {
+    if n > 1 && n < 1000 && k / g < 100 && b / g < 100 {
         return Some(Term {
             coeff: k / g * if x < ZERO { -1 } else { 1 },
             root: n,
@@ -304,7 +316,7 @@ pub fn sum_display(x: D, parts: Option<[D; 2]>, p: &Prefs, mode: Mode) -> Option
     if mode != Mode::Standard
         || p.io >= 2
         || x.is_zero()
-        || !crate::math::near(left + right, x, dec("1e-30"))
+        || !crate::math::near(left + right, x, dec("1e-22"))
     {
         return None;
     }
@@ -314,7 +326,10 @@ pub fn sum_display(x: D, parts: Option<[D; 2]>, p: &Prefs, mode: Mode) -> Option
         return None;
     }
     let common = a.den / gcd(a.den, b.den) * b.den;
-    if common > 9999 {
+    if common >= 100
+        || a.coeff.abs() * (common / a.den) >= 100
+        || b.coeff.abs() * (common / b.den) >= 100
+    {
         return None;
     }
     let first = a.numerator(common / a.den);
@@ -335,7 +350,7 @@ fn factors(x: D) -> Result<String> {
     let mut n = int(x, 2, 9999999999)?;
     let mut k = 2;
     let mut parts = vec![];
-    while k * k <= n {
+    while k <= 999 && k * k <= n {
         let mut m = 0;
         while n % k == 0 {
             m += 1;
@@ -350,7 +365,11 @@ fn factors(x: D) -> Result<String> {
         k += if k == 2 { 1 } else { 2 };
     }
     if n > 1 {
-        parts.push(n.to_string())
+        parts.push(if n >= 1_018_081 {
+            format!("({n})")
+        } else {
+            n.to_string()
+        })
     }
     Ok(parts.join("×"))
 }
@@ -370,7 +389,7 @@ pub fn real(x: D, p: &Prefs, mode: Mode) -> Result<String> {
     match mode {
         Mode::Factor => return factors(x),
         Mode::Dms => return sexagesimal(x),
-        Mode::Eng(i) => return Ok(decimal(x, p, Some(i))),
+        Mode::Eng(i) | Mode::EngFixed(i) => return Ok(decimal(x, p, Some(i))),
         Mode::Standard | Mode::Improper | Mode::Mixed => {
             if let Some(s) = exact(x, p, mode) {
                 return Ok(s);

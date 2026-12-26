@@ -112,7 +112,7 @@ AC 7 EXE EXE|out|无解
 ⌂ ▼ ▶ ▶ OK ▼ OK OK 1 EXE 2 EXE (−) 2 EXE ••• ▼ OK EXE OK ▼ OK (−) 1 + √ 3 ) EXE (−) 1 − √ 3 ) EXE OK|out|True
 
 ⌂ ▼ ▶ ▶ OK ▼ ▼ OK 𝑥 □² ⇧ ( 9 EXE 2 EXE OK|out|3
-EXE|out|0
+EXE|entry|x²=9
 
 ⌂ ▼ ▼ OK ▼ ▼ OK ▼ ▼ ▼ OK 1 EXE 0 EXE (−) 2 EXE 0 EXE 1 EXE EXE|out|x = -1 或 x = 1
 
@@ -125,8 +125,8 @@ AC √ (−) 4 EXE|out|2i
 格式|out|11111111111111111111111111111111
 格式|out|37777777777
 格式|out|-1
-AC 格式 1 ⇧ 3 + 1 EXE|out|20
-AC 格式 1 1 + 1 EXE|out|100
+AC 格式 1 ⇧ 3 + 1 EXE|out|00000020
+AC 格式 1 1 + 1 EXE|out|00000000000000000000000000000100
 
 ⌂ ▼ ▼ ▼ OK ••• OK OK 2 EXE 1 EXE 1 EXE 1 EXE OK ▤ OK OK ⇧ □ⁿ EXE|out|[1  -1]\n[-1  2]
 AC ▤ OK ▲ OK OK ▤ OK OK ) EXE|out|1
@@ -177,7 +177,9 @@ AC 1 ÷ ( ⇧ sin 1 ) − 9 0 ) EXE|out|数学错误
 AC 1 ÷ ( ⇧ logₐ ⇧ (−) ) − 1 ) EXE|out|数学错误
 AC 1 ÷ ( logₐ 2 ▶ 8 ▶ − 3 ) EXE|out|数学错误
 AC 1 ÷ ( √ 2 ▶ − 2 ÷ √ 2 ▶ ) EXE|out|数学错误
-AC 1 ÷ ( 1 + 1 ×10ⁿ (−) 3 0 ▶ − 1 ) EXE|out|1×10³⁰
+AC 1 ÷ ( 1 + 1 ×10ⁿ (−) 3 0 ▶ − 1 ) EXE|out|数学错误
+AC 1 ÷ ( 1 + 1 ×10ⁿ (−) 2 2 ▶ − 1 ) EXE|out|1×10²²
+AC 1 ÷ ( 1 ×10ⁿ (−) 3 0 ▶ ) EXE|out|1×10³⁰
 AC 1 ÷ ( 1 ×10ⁿ (−) 9 9 ▶ ) EXE|out|1×10⁹⁹
 AC 1 ×10ⁿ (−) 9 9 ▶ − 2 ×10ⁿ (−) 9 9 EXE|out|-1×10⁻⁹⁹
 AC 1 ×10ⁿ (−) 9 9 ▶ ÷ 1 0 EXE|out|0

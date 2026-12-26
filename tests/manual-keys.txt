@@ -1,0 +1,39 @@
+# Sequential key presses | expected end of accessibility readout | screenshot id
+# Use an empty test profile. ON resets calculator data. No developer shortcuts.
+# Compare with docs/COMPATIBILITY.md. The LCD uses a fraction bar and R for remainder.
+ON 6 ÷ 2 ×10ⁿ 3 EXE|3000|sci
+AC 6 ÷ 2 ×10ⁿ (−) 3 EXE|3/1000|sci-negative
+AC ▤ ▲ ▲ ▲ ▲ OK OK ▼ OK EXE|1.054571818×10⁻³⁴|hbar
+AC 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 EXE|1×10⁴⁵|long-number
+AC 1 + 1 ×10ⁿ (−) 2 3 ▶ − 1 EXE|0|precision
+AC 1 4 ÷ 0 × 2 EXE OK ◀ 1 EXE|14/5|correction
+AC 1 + 7 ▤₋ 6 ◀ ◀ ⇧ ⌫ √ EXE|(6+√42)/6|insert
+AC 5 ▤ OK ▼ ▼ ▼ OK 2 EXE|2   余数=1|remainder
+AC 9 9 √ 9 9 9 EXE|3129.089165|surd-limit
+AC ••• ▼ OK ▼ OK AC 2 3 4 ▤₋ 6 7 8 EXE ▤ OK ▼ ▼ ▼ ▼ OK EXE|117/339|simplify
+AC ••• ▼ OK OK AC ••• ▼ ▼ OK 5 ▤ OK ▲ OK 6 ▤ OK ▲ ▲ OK 4 EXE|语法错误|comparison
+OK AC 2 ▤ OK OK 3 EXE|False|verify
+••• ▼ ▼ OK ⇧ 格式 EXE|0|verify-ans
+⌂ ▼ ▶ ▶ OK ▼ ▼ OK 变 ▶ 4 EXE ↶ 𝑥 □² − ⇧ 5 ▤₋ 2 ▶ ⇧ ( 0 EXE OK 1 EXE|x = 1|guess
+EXE|x = 1.414213562 L−R = 0|solve
+⌂ ▲ ◀ ◀ OK ⇧ 5 EXE|4|parameter
+⌂ ▼ ▶ ▶ OK ▼ OK OK 2 EXE 3 EXE 4 EXE EXE|-3/4+√23/4i|complex-root
+格式 ▼ OK|√2∠122.0277601|polar
+⌂ ▼ ◀ OK ⇧ 9 □ⁿ 9 9 9 9 9 9 9 9 9 9 EXE|-i|imaginary
+⌂ ▶ OK 格式 1 ⇧ 3 + 1 EXE|00000020|hex
+AC 变 2 EXE ↶ ⇧ 4 EXE|0000000A|digitA
+AC 变 OK ▼ OK EXE|00000002|variableA
+AC 1 ⇧ 3 + 1 EXE|00000020|hex-again
+格式|00000000000000000000000000100000|binary
+⌂ ▼ OK OK 0 EXE 8 EXE 1 2 EXE OK|数学错误|ratio-zero
+⌂ ▲ ▲ ▲ ◀ ◀ OK AC ☷ ▼ OK ▼ OK ▲ OK AC ⌂|Home Calculate|english
+▼ ▶ ▶ OK ▼ OK OK 1 EXE 2 EXE (−) 2 EXE|EXE Solve · Arrows to edit c = -2|solve-hint
+••• ▼ OK EXE OK|1 Solution|root-count
+OK 0 EXE OK|False|guess-wrong
+↶ ↶ OK ▼|2 Solutions|two-roots
+OK (−) 1 + √ 3 ) EXE (−) 1 − √ 3 ) EXE|x₂ = −1−√(3)|typed-roots
+OK|Return to Equation True|confirmed
+▼ OK|-1+√3|first-root
+EXE|-1-√3|second-root
+⌂ ◀ OK ••• ▼ ▼ ▼ ▼ ▼ OK ••• ▼ ▼ ▼ OK ▲|Delete f/g Columns|clear-fg
+OK ⌂ ▲ ◀ OK ☷ ▼ OK ▼ OK ▼ OK AC 1 + 1 EXE|2|chinese

@@ -59,7 +59,7 @@ def positions():
     for n in range(12):
         loc[f"@{n}"] = (
             round(a + (c - a) * ((n % 3 + 0.5) / 3)),
-            round(b + (d - b) * (0.18 + 0.195 * (n // 3 + 0.5))),
+            round(b + (d - b) * ((n // 3 % 2 + 0.5) / 2)),
         )
     return loc
 
@@ -68,8 +68,10 @@ def tap(sequence, expect=None, shot=None):
     global count, checks
     keys = sequence.split()
     if keys:
-        cmd = "; ".join(f"input tap {loc[k][0]} {loc[k][1]}" for k in keys)
-        adb("shell", cmd)
+        for offset in range(0, len(keys), 12):
+            chunk = keys[offset:offset + 12]
+            cmd = "; ".join(f"input tap {loc[k][0]} {loc[k][1]}" for k in chunk)
+            adb("shell", cmd)
         count += len(keys)
     if expect is not None:
         checks += 1
@@ -116,7 +118,12 @@ def restart():
 
 assert adb("shell", "settings", "get", "global", "airplane_mode_on").strip() == b"1"
 loc = positions()
-tap("⌂ @0 AC 6 ÷ 2 ( 1 + 2 ) EXE", " 1", "precedence")
+manual = Path(__file__).resolve().parents[1] / "tests" / "manual-keys.txt"
+for line in manual.read_text(encoding="utf-8").splitlines():
+    if line and not line.startswith("#"):
+        keys, suffix, name = line.split("|")
+        tap(keys, suffix if suffix in {"语法错误", "数学错误", "Home Calculate"} else " " + suffix, "manual-" + name)
+tap("ON ⌂ @0 AC 6 ÷ 2 ( 1 + 2 ) EXE", " 1", "precedence")
 tap("AC 1 ÷ ( 0 . 1 + 0 . 2 − 0 . 3 ) EXE", "数学错误")
 tap("↶ ⌫ ⌫ 2 ) EXE", " 10")
 tap("AC 1 ÷ ( √ 2 ▶ □² − 2 ) EXE", "数学错误")
@@ -145,14 +152,14 @@ tap("EXE", "-1000000000")
 tap("AC AC 1 EXE 2 EXE (−) 2 EXE EXE", "-1+√3", "exact-root")
 tap("格式", "0.7320508076")
 tap("格式 EXE", "-1-√3")
-tap("⌂ @6 ▼ ▼ OK ▼ ▼ ▼ OK 1 EXE 0 EXE (−) 2 EXE 0 EXE 1 EXE EXE", "x = -1 或 x = 1")
+tap("⌂ ︾ @6 ▼ ▼ OK ▼ ▼ ▼ OK 1 EXE 0 EXE (−) 2 EXE 0 EXE 1 EXE EXE", "x = -1 或 x = 1")
 tap("⌂ @7 ( 2 + 3 ⇧ 9 ) ( 4 − ⇧ 9 ) EXE", "11+10i")
 tap("⌂ @8 (−) 1 EXE 格式", "FFFFFFFF")
 tap("格式", "1" * 32)
 tap("⌂ @9 ••• OK OK 2 EXE 1 EXE 1 EXE 1 EXE OK ▤ OK OK ⇧ □ⁿ EXE", "[1  -1]\n[-1  2]", "matrix")
 tap("⌂ @10 ••• OK OK 1 EXE 2 EXE OK ••• ▼ OK OK 3 EXE 4 EXE OK ▤ OK OK + ▤ OK ▼ OK EXE", "[4  6]")
 tap("⌂ @11 OK 3 EXE 8 EXE 1 2 EXE OK", "9/2")
-tap("⌂ @0 AC 5 + 8 skin EXE", " 13")
+tap("⌂ ︽ @0 AC 5 + 8 skin EXE", " 13")
 tap("☷")
 adb("shell", "input", "keyevent", "4")
 tap("", "计算")

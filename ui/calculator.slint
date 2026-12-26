@@ -115,6 +115,7 @@ export component CalculatorWindow inherits Window {
     in property <[Part]> parts;
     in property <bool> dark;
     in property <bool> shift;
+    in property <bool> english;
     in property <color> glass;
     in property <color> lcd-ink;
     in property <string> flash-key;
@@ -192,11 +193,11 @@ export component CalculatorWindow inherits Window {
                 stroke-width: self.width / 13;
             }
             Text {
-                text: root.dark ? "白款" : "黑款";
+                text: root.english ? (root.dark ? "Light" : "Dark") : (root.dark ? "白款" : "黑款");
                 x: parent.width - header.em * 1.8;
                 width: header.em * 1.7;
                 color: #fff1d0;
-                font-size: header.em * 0.72;
+                font-size: header.em * (root.english ? 0.58 : 0.72);
                 vertical-alignment: center;
             }
         }

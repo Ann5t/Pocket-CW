@@ -8,8 +8,44 @@ use serde::{Deserialize, Serialize};
 pub fn d(n: i64) -> D {
     D::from(n) + ZERO
 }
+/// BigFloat stops scanning after 40 significant digits, even before an
+/// exponent or the end of the integer part. Normalize long inputs first.
+pub fn parse_decimal(s: &str) -> Option<D> {
+    if s.len() <= 40 {
+        return D::parse(s);
+    }
+    let (number, exponent) = match s.split_once(['e', 'E']) {
+        Some((m, e)) => (m, e.parse::<i32>().ok()?),
+        None => (s, 0),
+    };
+    let sign = if number.starts_with('-') { "-" } else { "" };
+    let number = number.strip_prefix(['+', '-']).unwrap_or(number);
+    let (whole, fraction) = number.split_once('.').unwrap_or((number, ""));
+    let digits = format!("{whole}{fraction}");
+    if digits.is_empty() || !digits.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let nonzero = digits.trim_start_matches('0');
+    if nonzero.is_empty() {
+        return Some(ZERO);
+    }
+    let mut power = exponent.checked_add(nonzero.len() as i32 - fraction.len() as i32 - 1)?;
+    let mut mant = nonzero.as_bytes()[..nonzero.len().min(40)].to_vec();
+    if nonzero.as_bytes().get(40).is_some_and(|c| *c >= b'5') {
+        if let Some(i) = mant.iter().rposition(|c| *c != b'9') {
+            mant[i] += 1;
+            mant.truncate(i + 1);
+        } else {
+            mant = vec![b'1'];
+            power = power.checked_add(1)?;
+        }
+    }
+    let m = std::str::from_utf8(&mant).ok()?;
+    D::parse(&format!("{sign}{}.{}e{power}", &m[..1], &m[1..]))
+}
+
 pub fn dec(s: &str) -> D {
-    D::parse(s).expect("constant decimal literal")
+    parse_decimal(s).expect("constant decimal literal")
 }
 pub fn pow10(n: i32) -> D {
     dec(&format!("1e{n}"))
@@ -24,9 +60,28 @@ pub fn finite(x: D) -> Result<D> {
     require(!x.is_inf() && !x.is_nan(), MATH)?;
     Ok(x)
 }
+/// An expression node and its published result have 23 significant decimal
+/// digits. Keep guard digits inside numerical algorithms (e.g. quadrature).
+/// Shift the exponent instead of multiplying by 10^k, which could overflow
+/// or underflow near either end of the calculator's supported range.
+pub fn significant(mut x: D) -> D {
+    const DIGITS: usize = 23;
+    let n = x.get_mantissa_len();
+    if n <= DIGITS || x.is_zero() {
+        return x;
+    }
+    let e = x.get_exponent();
+    x.set_exponent(-(n as i8));
+    let mut v = x.round(DIGITS, num_bigfloat::RoundingMode::FromZero);
+    let carry = v.get_exponent() + n as i8;
+    v.set_exponent(e.saturating_add(carry));
+    v
+}
 pub fn limit(x: D) -> Result<D> {
     finite(x)?;
-    require(x.abs() < dec("1e100"), MATH)?;
+    static MAX_MAGNITUDE: std::sync::LazyLock<D> =
+        std::sync::LazyLock::new(|| dec("9.999999999e99"));
+    require(x.abs() <= *MAX_MAGNITUDE, MATH)?;
     Ok(if x.abs() < dec("1e-99") { ZERO } else { x })
 }
 pub fn int(x: D, low: i64, high: i64) -> Result<i64> {
@@ -40,10 +95,18 @@ pub fn near(a: D, b: D, tol: D) -> bool {
 // for accumulated rounding error. Only compare at the operands' own scale:
 // a standalone 1e-99 must stay a valid, nonzero calculator input.
 pub fn add_guarded(a: D, b: D) -> D {
+    add_at_precision(a, b, dec("1e-37"))
+}
+// Cancellation on the trailing digit of a quotient, e.g. (1/3)×3−1.
+// This relative threshold leaves 1+10^-22−1 intact.
+pub(crate) fn add_register(a: D, b: D) -> D {
+    add_at_precision(a, b, dec("1e-23"))
+}
+fn add_at_precision(a: D, b: D, tolerance: D) -> D {
     let result = a + b;
     if !result.is_zero()
         && (a < ZERO) != (b < ZERO)
-        && result.abs() <= max(a.abs(), b.abs()) * dec("1e-37")
+        && result.abs() <= max(a.abs(), b.abs()) * tolerance
     {
         ZERO
     } else {
@@ -52,15 +115,23 @@ pub fn add_guarded(a: D, b: D) -> D {
 }
 
 pub fn rounded(x: D) -> D {
-    let v = (x.abs() + dec("0.5")).floor();
+    // Normalize the shortened mantissa returned by floor before further arithmetic.
+    let v = (x.abs() + dec("0.5")).floor() + ZERO;
     if x < ZERO { -v } else { v }
 }
 pub fn choose(x: D, y: D, perm: bool) -> Result<D> {
     let a = int(x, 0, 9999999999)?;
     let b = int(y, 0, a)?;
+    // The calculator also limits the smaller undivided factorial ratio.
     let mut res = ONE;
+    let mut numerator = ONE;
     for i in 1..=if perm { b } else { b.min(a - b) } {
-        res = limit(res * d(a - i + 1) / if perm { ONE } else { d(i) })?;
+        numerator = limit(numerator * d(a - i + 1))?;
+        res = if perm {
+            numerator
+        } else {
+            limit(res * d(a - i + 1) / d(i))?
+        };
     }
     Ok(res)
 }
@@ -87,7 +158,7 @@ pub fn ratio(x: D, bound: i64) -> Option<(i64, i64)> {
         }
         let r = p as i64 * if x < ZERO { -1 } else { 1 };
         let s = q as i64;
-        if near(d(r) / d(s), x, dec("1e-30")) {
+        if near(d(r) / d(s), x, dec("2e-22")) {
             return Some((r, s));
         }
         let t = v.frac();
@@ -136,7 +207,7 @@ impl Angle {
         require(x.abs() < range, MATH)?;
         let q = x / quarter;
         let n = rounded(q);
-        if q == n || self == Self::Radian && !n.is_zero() && near(q, n, dec("1e-37")) {
+        if (q - n).is_zero() || self == Self::Radian && !n.is_zero() && near(q, n, dec("1e-22")) {
             let k = n.to_i64().ok_or(MATH)?.rem_euclid(4) as usize;
             if op == "tan" {
                 require(k.is_multiple_of(2), MATH)?;
@@ -150,14 +221,14 @@ impl Angle {
         finite(match op {
             "sin" => match k {
                 0 => r.sin(),
-                1 => r.cos(),
+                1 => r.abs().cos(),
                 2 => -r.sin(),
-                _ => -r.cos(),
+                _ => -r.abs().cos(),
             },
             "cos" => match k {
-                0 => r.cos(),
+                0 => r.abs().cos(),
                 1 => -r.sin(),
-                2 => -r.cos(),
+                2 => -r.abs().cos(),
                 _ => r.sin(),
             },
             "tan" => {
@@ -269,7 +340,21 @@ impl Z {
         if y.is_zero() {
             return Ok(ONE.into());
         }
-        if y.frac().is_zero() && y.abs() <= d(10_000) {
+        if self.i.is_zero() {
+            if self.r == d(10) {
+                require(y <= dec("99.99999999"), MATH)?;
+            }
+            // A real power below 10^-99 normally underflows to zero. When
+            // y log10(|x|) itself is outside the input range it is an error.
+            if y.abs() >= dec("1e98") {
+                let order = y * self.r.abs().log10();
+                require(order > -dec("1e100") && order < d(100), MATH)?;
+            }
+        }
+        if !self.i.is_zero() && y.frac().is_zero() {
+            require(y.abs() < d(10_000_000_000), MATH)?;
+        }
+        if y.frac().is_zero() && (y.abs() <= d(10_000) || !self.i.is_zero()) {
             let mut n = y.abs().to_i64().ok_or(MATH)?;
             let mut x = if y < ZERO {
                 Self::from(ONE).divide(self)?
@@ -292,7 +377,7 @@ impl Z {
             if self.r >= ZERO || y.frac().is_zero() {
                 return Ok(finite(self.r.pow(&y))?.into());
             }
-            if let Some((n, q)) = ratio(y, 999999)
+            if let Some((n, q)) = ratio(y, 9_999_999_999)
                 && q % 2 == 1
             {
                 let v = finite(self.r.abs().pow(&y))?;
@@ -365,6 +450,20 @@ impl Value {
             Self::M(m) => Ok(m),
             _ => Err(DIM),
         }
+    }
+    pub(crate) fn significant(mut self) -> Self {
+        match &mut self {
+            Self::N(z) => {
+                z.r = significant(z.r);
+                z.i = significant(z.i);
+            }
+            Self::M(m) => {
+                for cell in m.rows.iter_mut().flatten() {
+                    *cell = significant(*cell);
+                }
+            }
+        }
+        self
     }
     pub fn limited(mut self) -> Result<Self> {
         match &mut self {

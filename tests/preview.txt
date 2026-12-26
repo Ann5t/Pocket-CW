@@ -1,5 +1,5 @@
 # Sequential touch input | expected visible value (check the captured JPEG)
-⌂ @0 AC 1 ×10ⁿ 2 ▶ + 3 EXE|103
+ON ⌂ @0 AC 1 ×10ⁿ 2 ▶ + 3 EXE|103
 AC 5 3 2 ×10ⁿ (−) 9 ▶ × 2 EXE|1.064×10⁻⁶
 AC sin 3 0 ) + √ 9 ▶ + 2 EXE|11/2
 AC 1 ÷ ( 0 . 1 + 0 . 2 − 0 . 3 ) EXE|数学错误
@@ -17,12 +17,12 @@ AC 2 EXE OK|0.1760326634
 ↶ ◀ 3 0 EXE EXE ⇧ ▼ ▶|f(30) = 900
 ⌂ @5 ▼ OK OK 1 EXE 1 ×10ⁿ 9 EXE 1 EXE EXE|-1×10⁻⁹
 EXE|-1000000000
-⌂ @6 ▼ ▼ OK ▼ ▼ ▼ OK 1 EXE 0 EXE (−) 2 EXE 0 EXE 1 EXE EXE|x = -1 或 x = 1
+⌂ ︾ @6 ▼ ▼ OK ▼ ▼ ▼ OK 1 EXE 0 EXE (−) 2 EXE 0 EXE 1 EXE EXE|x=a, x=b  x=-1, x=1
 ⌂ @7 ( 2 + 3 ⇧ 9 ) ( 4 − ⇧ 9 ) EXE|11+10i
 ⌂ @8 (−) 1 EXE 格式|FFFFFFFF
 格式|32 个 1
 ⌂ @9 ••• OK OK 2 EXE 1 EXE 1 EXE 1 EXE OK ▤ OK OK ⇧ □ⁿ EXE|[1 -1] [-1 2]
 ⌂ @10 ••• OK OK 1 EXE 2 EXE OK ••• ▼ OK OK 3 EXE 4 EXE OK ▤ OK OK + ▤ OK ▼ OK EXE|[4 6]
 ⌂ @11 OK 3 EXE 8 EXE 1 2 EXE OK|9/2
-⌂ @0 AC 5 + 8 skin EXE|黑款 13
+⌂ ︽ @0 AC 5 + 8 skin EXE|黑款 13
 AC ☷ OK ▼ OK ▼ OK AC ⇧ × cos 5 1 2 ⇧ 7 𝑥 ) ▼ 0 ▲ 1 EXE|弧度模式，积分为 0

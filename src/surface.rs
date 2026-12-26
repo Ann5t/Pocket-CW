@@ -61,9 +61,35 @@ impl Surface {
         self.pixels = vec![PremultipliedRgbaColor::default(); width as usize * height as usize];
         self.window.set_size(PhysicalSize::new(width, height));
         self.ui.set_shell(self.layout.shell.clone());
-        self.ui
-            .set_keys(Rc::new(VecModel::from(self.layout.keys.clone())).into());
+        self.set_labels(self.ui.get_english());
         self.ui.window().request_redraw();
+    }
+    pub fn set_labels(&self, english: bool) {
+        let mut keys = self.layout.keys.clone();
+        if english {
+            for k in &mut keys {
+                let s = match k.legend.as_str() {
+                    "主屏幕" => "HOME".to_owned(),
+                    "带分数" => "Mixed".to_owned(),
+                    "插入" => "INS".to_owned(),
+                    "变量" => "VAR".to_owned(),
+                    "函数" => "f/g".to_owned(),
+                    _ => crate::language::display(k.legend.as_str(), true),
+                };
+                if s.len() > 5 {
+                    k.label_size *= 0.82;
+                }
+                k.legend = s.into();
+                if matches!(k.key.as_str(), "格式" | "变") {
+                    k.face = crate::language::display(k.key.as_str(), true)
+                        .to_uppercase()
+                        .into();
+                    k.font = k.diameter * if k.key == "格式" { 0.18 } else { 0.31 };
+                }
+            }
+        }
+        self.ui.set_english(english);
+        self.ui.set_keys(Rc::new(VecModel::from(keys)).into());
     }
     pub fn theme(&self, dark: bool, contrast: u8) {
         self.ui.set_dark(dark);

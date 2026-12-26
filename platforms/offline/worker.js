@@ -6,7 +6,7 @@ function runCalculator(send) {
   let height = 0
   let initialized = false
   const core = wasm_bindgen
-  function step({event, x, y, data, code, module}) {
+  function step({event, x, y, data, code, module, acknowledge}) {
     try {
       const now = performance.now()
       if (event === 5) {
@@ -30,7 +30,7 @@ function runCalculator(send) {
       const pixels = core.render()
       const info = (flags & 1) || event === 5 ? JSON.parse(core.snapshot(1)) : null
       const saved = flags & 1 ? core.snapshot(0) : null
-      send({width, height, pixels, flags, info, saved}, [pixels.buffer])
+      send({width, height, pixels, flags, info, saved, acknowledge}, [pixels.buffer])
     } catch (e) {
       send({error: String(e)})
     }

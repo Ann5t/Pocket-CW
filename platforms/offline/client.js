@@ -12,7 +12,14 @@
   let saved = ''
   let finger = null
   let send, worker, module, pending, lastInfo, timeout
-  let busy = false, needsInit = true
+  let busy = false, needsInit = true, outstanding = 0
+  // Do not announce an intermediate readout while earlier key releases
+  // are still being rendered in the worker.
+  function submit(message) {
+    outstanding++
+    nav.setAttribute('aria-busy', 'true')
+    send({...message, acknowledge: true})
+  }
   const fallback = () => {
     hint.textContent = '当前浏览器无法保存，本次计算仍可使用'
   }
@@ -46,15 +53,17 @@
         '%;width:' + w*100/canvas.width + '%;height:' + h*100/canvas.height + '%'
     })
   }
-  function receive({error, width, height, pixels, flags, info, saved: state}) {
+  function receive({error, width, height, pixels, flags, info, saved: state, acknowledge}) {
     if (error) { showError(error); return }
     if (state) {
       saved = state
       clearTimeout(timeout)
       timeout = setTimeout(save, 250)
     }
+    if (acknowledge) outstanding = Math.max(0, outstanding - 1)
     if (width !== canvas.width || height !== canvas.height) return
-    if (info) { updateKeys(info); busy = info.text === '计算中' }
+    if (info) { updateKeys(info); busy = info.busy }
+    nav.setAttribute('aria-busy', String(busy || outstanding > 0))
     const data = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength)
     ctx.putImageData(new ImageData(data, width, height), 0, 0)
     if (flags & 4 && navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(9)
@@ -74,21 +83,23 @@
     // Keep the module and saved state until a real surface exists.
     const first = needsInit
     needsInit = false
-    send({event: 5, x, y, module: first ? module : null, data: first ? saved : ''})
+    submit({event: 5, x, y, module: first ? module : null, data: first ? saved : ''})
   }
   function start() {
     if (worker) worker.terminate()
     needsInit = true
+    outstanding = 0
     try {
       const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}))
       try { worker = new Worker(url) } finally { URL.revokeObjectURL(url) }
-      worker.onmessage = e => receive(e.data)
+      worker.onmessage = e => { if (e.target === worker) receive(e.data) }
       worker.onerror = showError
       send = payload => worker.postMessage(payload)
       resize()
     } catch {
       if (worker) worker.terminate()
       worker = null
+      outstanding = 0
       needsInit = true
       if (!window.runCalculator) {
         const inline = document.createElement('script')
@@ -106,7 +117,7 @@
     return key === 'AC' || key === '↶'
   }
   function input(code) {
-    if (!interrupt(code)) send({event:'key', code})
+    if (!interrupt(code)) submit({event:'key', code})
   }
   function point(event, e) {
     const r = canvas.getBoundingClientRect()
@@ -117,7 +128,8 @@
       if (target) input(target[0])
       return
     }
-    send({event, x, y})
+    if (event === 1) submit({event, x, y})
+    else send({event, x, y})
   }
   canvas.oncontextmenu = e => e.preventDefault()
   canvas.onpointerdown = e => {

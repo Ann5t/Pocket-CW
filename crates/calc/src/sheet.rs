@@ -4,6 +4,7 @@ use crate::{
     D, Result, ZERO, d,
     editor::{Row, Token, count},
     engine::Context,
+    format::{Precision, round_result},
     limit,
     math::{max, min},
     require,
@@ -75,6 +76,9 @@ fn range(row: &[Token]) -> Result<(usize, usize)> {
     require(b.end == row.len(), AREA)?;
     Ok((a.k, b.k))
 }
+pub fn validate_area(row: &[Token]) -> Result<()> {
+    range(row).map(|_| ())
+}
 fn rectangle(a: usize, b: usize) -> impl Iterator<Item = usize> {
     let (r, s, c, t) = (a / WIDTH, b / WIDTH, a % WIDTH, b % WIDTH);
     (r.min(s)..=r.max(s)).flat_map(move |i| (c.min(t)..=c.max(t)).map(move |j| key(i, j)))
@@ -86,18 +90,18 @@ pub fn offset(row: &[Token], dy: i32, dx: i32) -> Result<Row> {
         if let Some(v) = reference(row, i)? {
             let r = (v.k / WIDTH) as i32 + if v.abs_row { 0 } else { dy };
             let c = (v.k % WIDTH) as i32 + if v.abs_col { 0 } else { dx };
-            require(
-                (0..HEIGHT as i32).contains(&r) && (0..WIDTH as i32).contains(&c),
-                OUTSIDE,
-            )?;
             if v.abs_col {
                 out.push(Token::new("$"))
             }
-            out.push(Token::new(COLS[c as usize]));
+            out.push(Token::new(COLS.get(c as usize).copied().unwrap_or("?")));
             if v.abs_row {
                 out.push(Token::new("$"))
             }
-            out.extend(chars(&(r + 1).to_string()));
+            if (0..HEIGHT as i32).contains(&r) {
+                out.extend(chars(&(r + 1).to_string()));
+            } else {
+                out.push(Token::new("?"));
+            }
             i = v.end;
         } else {
             let mut t = row[i].clone();
@@ -123,6 +127,10 @@ pub struct Sheet {
     // last shown formula values, including failures, across app restarts.
     #[serde(default)]
     frozen: Option<BTreeMap<usize, Option<D>>>,
+    // Automatic recalculation is triggered by a cell edit, not by painting
+    // the sheet or changing an external angle/variable/function.
+    #[serde(default)]
+    computed: BTreeMap<usize, Option<D>>,
 }
 pub struct Pass<'a> {
     sheet: &'a Sheet,
@@ -237,44 +245,35 @@ impl Sheet {
     }
 
     pub fn set_automatic(&mut self, enabled: bool, env: &Context) {
-        if enabled {
+        if enabled && !self.automatic() {
             self.frozen = None;
-        } else if self.automatic() {
-            self.frozen = Some(BTreeMap::new());
             self.recalculate(env);
+        } else if !enabled && self.automatic() {
+            self.frozen = Some(std::mem::take(&mut self.computed));
         }
     }
 
     pub fn recalculate(&mut self, env: &Context) {
-        if self.automatic() {
-            return;
-        }
         let mut pass = self.pass(env);
-        self.frozen = Some(
-            self.cells
-                .iter()
-                .filter(|(_, cell)| cell.value.is_none())
-                .map(|(&k, _)| (k, pass.read(k).ok()))
-                .collect(),
-        );
+        let values = self
+            .cells
+            .iter()
+            .filter(|(_, cell)| cell.value.is_none())
+            .map(|(&k, _)| (k, pass.read(k).ok()))
+            .collect();
+        *self.frozen.as_mut().unwrap_or(&mut self.computed) = values;
     }
 
     pub fn display(&self, k: usize, env: &Context) -> Result<D> {
-        if let Some(frozen) = &self.frozen
-            && let Some(cell) = self.cells.get(&k)
-        {
-            if let Some(value) = cell.value {
-                return Ok(value);
-            }
-            if let Some(value) = frozen.get(&k) {
-                return value.ok_or(crate::MATH);
-            }
+        if let Some(value) = self.frozen.as_ref().unwrap_or(&self.computed).get(&k) {
+            return value.ok_or(crate::MATH);
         }
         self.pass(env).read(k)
     }
 
     pub fn clear(&mut self) {
         self.cells.clear();
+        self.computed.clear();
         if let Some(values) = &mut self.frozen {
             values.clear()
         }
@@ -282,6 +281,7 @@ impl Sheet {
 
     pub fn remove(&mut self, k: usize) {
         self.cells.remove(&k);
+        self.computed.clear();
         if let Some(values) = &mut self.frozen {
             values.remove(&k);
         }
@@ -311,6 +311,9 @@ impl Sheet {
         require(count(&row) <= 49, "单元格超过 49 字节")?;
         if row.is_empty() {
             self.remove(k);
+            if self.automatic() {
+                self.recalculate(env);
+            }
             return Ok(());
         }
         let value = if row[0].tag == "=" {
@@ -320,7 +323,7 @@ impl Sheet {
             for dep in pass.depends(&row)? {
                 pass.read(dep)?;
             }
-            Some(pass.compute(&row)?)
+            Some(limit(round_result(pass.compute(&row)?, Precision::Norm1))?)
         };
         let before = self.cells.insert(k, Cell { row, value });
         match require(self.used() <= 1700, "存储器已满").and_then(|_| self.pass(env).read(k)) {
@@ -338,6 +341,8 @@ impl Sheet {
                     } else {
                         cache.remove(&k);
                     }
+                } else {
+                    self.recalculate(env);
                 }
             }
         }
@@ -384,7 +389,19 @@ impl Sheet {
                     (dest % WIDTH) as i32 - (src % WIDTH) as i32,
                 )?
             };
-            next.edit(dest, row, env)?;
+            if crate::editor::plain(&row).contains('?') {
+                require(count(&row) <= 49, "单元格超过 49 字节")?;
+                next.cells.insert(dest, Cell { row, value: None });
+                require(next.used() <= 1700, "存储器已满")?;
+                if let Some(values) = next.frozen.as_mut() {
+                    values.insert(dest, None);
+                }
+            } else {
+                next.edit(dest, row, env)?;
+            }
+        }
+        if next.automatic() {
+            next.recalculate(env);
         }
         *self = next;
         Ok(())

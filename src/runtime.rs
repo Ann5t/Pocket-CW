@@ -36,6 +36,7 @@ pub struct Runtime {
     pub surface: Surface,
     pub calc: Calculator,
     pending: Option<Work>,
+    queued: std::collections::VecDeque<String>,
     gesture: Option<Gesture>,
     flash_until: u64,
     pub revision: u32,
@@ -47,6 +48,7 @@ impl Runtime {
             surface,
             calc: Calculator::default(),
             pending: None,
+            queued: Default::default(),
             gesture: None,
             flash_until: 0,
             revision: 0,
@@ -56,6 +58,7 @@ impl Runtime {
     }
     pub fn restore(&mut self, snapshot: &str, seed: u64) {
         self.pending = None;
+        self.queued.clear();
         self.gesture = None;
         self.flash_until = 0;
         self.calc = Calculator::restore(snapshot);
@@ -73,6 +76,9 @@ impl Runtime {
     fn update(&mut self) {
         let c = &self.calc;
         self.surface.theme(c.ctx.prefs.dark, c.ctx.prefs.contrast);
+        if self.surface.ui.get_english() != c.ctx.prefs.english {
+            self.surface.set_labels(c.ctx.prefs.english);
+        }
         self.surface.show(
             lcd::screen(
                 c,
@@ -95,11 +101,17 @@ impl Runtime {
         if self.pending.is_some() {
             if matches!(k, "AC" | "↶" | "ON" | "⌂") {
                 self.pending = None;
+                self.queued.clear();
                 if matches!(k, "AC" | "↶") {
                     self.update();
                     return false;
                 }
             } else {
+                // A completed computation can wait one frame for its UI update.
+                // Keep keypad taps in order, never replay stale LCD coordinates.
+                if self.queued.len() < 32 && self.surface.layout.hit(k).is_some() {
+                    self.queued.push_back(k.to_owned());
+                }
                 return false;
             }
         }
@@ -251,11 +263,26 @@ impl Runtime {
             self.calc.press(&k);
             self.update()
         }
+        while self.pending.is_none()
+            && let Some(key) = self.queued.pop_front()
+        {
+            if self.calc.error.is_some() {
+                self.queued.clear();
+                break;
+            }
+            self.key(&key, now);
+        }
     }
     pub fn render(&mut self) -> &[u8] {
         self.surface.render()
     }
+    fn display(&self, s: &str) -> String {
+        crate::language::display(s, self.calc.ctx.prefs.english)
+    }
     pub fn summary(&self) -> String {
+        self.display(&self.raw_summary())
+    }
+    fn raw_summary(&self) -> String {
         let c = &self.calc;
         if c.off {
             return "关机".to_owned();
@@ -274,7 +301,12 @@ impl Runtime {
             }
         } else if let Some(p) = &c.pages {
             parts.push(p.lines[p.index].label.clone());
-            parts.push(c.output())
+            parts.push(c.output());
+            if p.title == "求解方程"
+                && let Some(line) = p.lines.get(1)
+            {
+                parts.extend([line.label.clone(), line.show(&c.ctx.prefs, true)]);
+            }
         } else if let Some(g) = &c.grid
             && c.prompt.is_none()
         {
@@ -294,6 +326,9 @@ impl Runtime {
                 }
             }
         } else {
+            if c.selected_element().is_some() {
+                parts.push(c.grid_hint());
+            }
             parts.push(c.ed.text());
             parts.push(c.output())
         }
@@ -311,11 +346,28 @@ impl Runtime {
                 } else {
                     accessible(&k.key)
                 };
-                node(&k.key, label, &k.area)
+                node(&k.key, &self.display(label), &k.area)
             })
             .collect::<Vec<_>>();
-        keys.push(node("skin", "切换黑白机身", &l.theme_button()));
+        keys.push(node(
+            "skin",
+            &self.display("切换黑白机身"),
+            &l.theme_button(),
+        ));
         keys.push(node("", &self.summary(), &l.shell.display));
-        json!({"keys":keys,"dark":self.calc.ctx.prefs.dark,"shift":self.calc.shift,"back":self.busy() || self.calc.error.is_some() || self.calc.answer.is_some() || !self.calc.menus.is_empty() || self.calc.grid.is_some() || self.calc.pages.is_some() || self.calc.prompt.is_some() || !self.calc.ed.path.is_empty(),"title":self.calc.title(),"text":self.summary(),"version":env!("CARGO_PKG_VERSION")}).to_string()
+        let back = self.busy()
+            || self.calc.error.is_some()
+            || self.calc.answer.is_some()
+            || !self.calc.menus.is_empty()
+            || self.calc.grid.is_some()
+            || self.calc.pages.is_some()
+            || self.calc.prompt.is_some()
+            || !self.calc.ed.path.is_empty();
+        json!({
+            "keys":keys, "dark":self.calc.ctx.prefs.dark, "shift":self.calc.shift,
+            "back":back, "busy":self.busy(), "title":self.display(&self.calc.title()),
+            "text":self.summary(), "version":env!("CARGO_PKG_VERSION")
+        })
+        .to_string()
     }
 }

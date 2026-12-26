@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "io.github.ann5t.pocketcw",
     "vendor": "Pocket CW",
-    "versionCode": 20002,
-    "versionName": "0.2.0-preview.2",
+    "versionCode": 20003,
+    "versionName": "0.2.0-preview.3",
     "icon": "$media:icon",
     "label": "$string:app_name"
   }

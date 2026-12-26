@@ -278,7 +278,10 @@ impl Editor {
         } else if let Some((k, s)) = self.path.last().copied() {
             let n = self.path.len() - 1;
             let len = at(&self.root, &self.path[..n]).unwrap()[k].slots.len();
-            if right && s + 1 < len || !right && s > 0 {
+            // In a stacked fraction, horizontal arrows leave the template
+            // at the outside edges. Up/down move between its two rows.
+            let stacked = at(&self.root, &self.path[..n]).unwrap()[k].tag == "frac";
+            if !stacked && (right && s + 1 < len || !right && s > 0) {
                 self.path[n].1 = if right { s + 1 } else { s - 1 };
                 self.pos = if right { 0 } else { self.row().len() };
             } else {
@@ -354,6 +357,67 @@ impl Editor {
             return Err("堆栈错误");
         }
         Ok(())
+    }
+    /// Locate the offending field without evaluating the expression again
+    /// (it may contain random values or an expensive integral).
+    pub fn locate_error(&mut self, kind: &str) {
+        fn locate(row: &Row, kind: &str, path: &mut Path) -> Option<usize> {
+            let mut depth = 0i32;
+            for (i, t) in row.iter().enumerate() {
+                for (j, slot) in t.slots.iter().enumerate() {
+                    path.push((i, j));
+                    if slot.is_empty() || t.tag == "frac" && j == 1 && plain(slot) == "0" {
+                        return Some(slot.len());
+                    }
+                    if let Some(pos) = locate(slot, kind, path) {
+                        return Some(pos);
+                    }
+                    path.pop();
+                }
+                if t.is_open() {
+                    depth += 1;
+                }
+                if t.tag == ")" {
+                    depth -= 1;
+                    if depth < 0 {
+                        return Some(i + 1);
+                    }
+                }
+                if kind == crate::SYNTAX {
+                    if matches!(t.tag.as_str(), "×" | "÷" | "÷R" | "²" | "pow")
+                        && (i == 0
+                            || matches!(row[i - 1].tag.as_str(), "+" | "−" | "÷" | "×" | "("))
+                    {
+                        return Some(i + 1);
+                    }
+                    if t.tag == "."
+                        && row[..i]
+                            .iter()
+                            .rev()
+                            .take_while(|k| k.is_digit())
+                            .any(|k| k.tag == ".")
+                    {
+                        return Some(i + 1);
+                    }
+                }
+                if matches!(t.tag.as_str(), "÷" | "÷R") && kind == crate::MATH {
+                    let start = i + 1;
+                    let end = start + row[start..].iter().take_while(|t| t.is_digit()).count();
+                    if start < end
+                        && row[start..end]
+                            .iter()
+                            .all(|t| matches!(t.tag.as_str(), "0" | "."))
+                    {
+                        return Some(end);
+                    }
+                }
+            }
+            None
+        }
+        let mut path = vec![];
+        if let Some(pos) = locate(&self.root, kind, &mut path) {
+            self.set(path, pos);
+        }
     }
     pub fn delete(&mut self) {
         self.wrap = false;

@@ -40,7 +40,8 @@ try {
     if (expected !== undefined) {
       await page.waitForFunction(value => {
         const text = document.querySelector('output')?.textContent
-        return text === value || text?.endsWith(' ' + value)
+        return document.querySelector('nav')?.getAttribute('aria-busy') === 'false' &&
+          (text === value || text?.endsWith(' ' + value))
       }, expected, {timeout:6000}).catch(async () => {
         throw Error(sequence+' expected '+expected+' got '+await page.locator('output').textContent())
       })
@@ -51,7 +52,14 @@ try {
     await page.waitForTimeout(140)
     await page.screenshot({path:out+'/'+name+'.png'})
   }
-  await run('AC 6 ÷ 2 ( 1 + 2 ) EXE','1')
+  const manual = readFileSync(new URL('../tests/manual-keys.txt',import.meta.url),'utf8')
+  for (const line of manual.split(/\r?\n/)) {
+    if (!line || line.startsWith('#')) continue
+    const [sequence, expected, id] = line.split('|')
+    await run(sequence, expected)
+    await capture('manual-' + id)
+  }
+  await run('ON AC 6 ÷ 2 ( 1 + 2 ) EXE','1')
   await run('AC 1 ÷ ( 0 . 1 + 0 . 2 − 0 . 3 ) EXE','数学错误')
   await run('↶ ⌫ ⌫ 2 ) EXE','10')
   await run('AC ⇧ × 𝑥 ▼ 0 ▲ 1 EXE','0.5')
